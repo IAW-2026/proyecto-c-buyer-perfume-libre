@@ -4,6 +4,14 @@ import { prismaMock, resetPrismaMock } from "./helpers/prisma-mock";
 import { resetExternalMocks } from "./helpers/external-mocks";
 
 // 1. Mock global de Clerk Server SDK
+const mockUsers = {
+  getUser: vi.fn(async (id: string) => ({ id })),
+  getUserList: vi.fn(async () => ({ data: [] })),
+  updateUserMetadata: vi.fn(),
+  banUser: vi.fn(async (id: string) => ({ id, banned: true })),
+  unbanUser: vi.fn(async (id: string) => ({ id, banned: false })),
+};
+
 vi.mock("@clerk/nextjs/server", () => {
   return {
     auth: vi.fn(async () => {
@@ -21,11 +29,8 @@ vi.mock("@clerk/nextjs/server", () => {
         emailAddresses: [{ emailAddress: "usuario@ejemplo.com" }],
       };
     }),
-    clerkClient: vi.fn(() => ({
-      users: {
-        getUser: vi.fn(async (id: string) => ({ id })),
-        updateUserMetadata: vi.fn(),
-      },
+    clerkClient: vi.fn(async () => ({
+      users: mockUsers,
     })),
   };
 });
