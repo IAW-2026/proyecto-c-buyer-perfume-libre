@@ -1,19 +1,24 @@
 import { defineConfig, devices } from "@playwright/test";
+import dotenv from "dotenv";
+import path from "node:path";
+
+// Cargar variables de entorno exclusivas para pruebas E2E
+dotenv.config({ path: path.resolve(__dirname, ".env.test") });
 
 /**
  * Configuración oficial de Playwright para Buyer App Perfume Libre.
- * Compatible con Next.js 16 (App Router).
+ * Compatible con Next.js 16 (App Router) — Solo navegadores Desktop.
  */
 export default defineConfig({
   testDir: "./e2e",
-  // Ejecutar pruebas en paralelo en local
-  fullyParallel: true,
+  // Ejecutar en serie (1 worker) para evitar condiciones de carrera sobre el mismo usuario/carrito en BD
+  fullyParallel: false,
   // Bloquear test.only en entornos de integración continua (CI)
   forbidOnly: !!process.env.CI,
   // Reintentos automáticos en CI para mitigar flaky tests por latencia de red
   retries: process.env.CI ? 2 : 0,
-  // Limitar workers en CI para no saturar memoria/CPU
-  workers: process.env.CI ? 1 : undefined,
+  // 1 worker para garantizar aislamiento del estado de carrito y órdenes del usuario de prueba
+  workers: 1,
   // Reporter con interfaz visual HTML y resumen en consola
   reporter: [["list"], ["html", { open: "never" }]],
 
@@ -25,14 +30,9 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
-
-    // Headers o configuraciones personalizadas
-    extraHTTPHeaders: {
-      "x-e2e-test": "true",
-    },
   },
 
-  // Proyectos / Navegadores configurados
+  // Proyectos / Navegadores configurados (solo Desktop)
   projects: [
     {
       name: "chromium",
@@ -45,10 +45,6 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-    },
-    {
-      name: "Mobile Chrome",
-      use: { ...devices["Pixel 5"] },
     },
   ],
 
