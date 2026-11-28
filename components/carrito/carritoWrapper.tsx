@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useOptimistic, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   actualizarCantidadEnCarrito,
   eliminarDelCarrito,
@@ -13,96 +13,131 @@ import { Separator } from "../ui/separator";
 import { Card } from "../ui/card";
 import Link from "next/link";
 import { buttonVariants } from "../ui/button";
-import { CheckCircle2, Circle, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
-
-type AccionOptimista =
-  | { tipo: "ELIMINAR"; id: string }
-  | { tipo: "CAMBIAR_CANTIDAD"; id: string; cantidad: number };
 
 export function CarritoWrapper({
   productosIniciales,
 }: {
   productosIniciales: ItemCarrito[];
 }) {
-  const [optimisticProductos, dispatchOptimistic] = useOptimistic(
-    productosIniciales,
-    (estadoActual, accion: AccionOptimista) => {
-      switch (accion.tipo) {
-        case "ELIMINAR":
-          return estadoActual.filter((p) => p.id !== accion.id);
-        case "CAMBIAR_CANTIDAD":
-          return estadoActual.map((p) =>
-            p.id === accion.id ? { ...p, cantidad: accion.cantidad } : p,
-          );
-        default:
-          return estadoActual;
-      }
-    },
+  const [productos, setProductos] = useState<ItemCarrito[]>(productosIniciales);
+  const [prevProductosIniciales, setPrevProductosIniciales] =
+    useState<ItemCarrito[]>(productosIniciales);
+  const [eliminandoIds, setEliminandoIds] = useState<Set<string>>(
+    () => new Set(),
   );
+  const [actualizandoIds, setActualizandoIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  // Sincronizar si cambian las props del servidor sin disparar renders en cascada desde useEffect
+  if (prevProductosIniciales !== productosIniciales) {
+    setPrevProductosIniciales(productosIniciales);
+    setProductos(productosIniciales);
+  }
+
+  const hayMutacionEnCurso =
+    eliminandoIds.size > 0 || actualizandoIds.size > 0;
+
+  // Red de seguridad ante recargas o cierre de pestaña mientras hay una mutación en vuelo
+  useEffect(() => {
+    if (!hayMutacionEnCurso) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [hayMutacionEnCurso]);
 
   // Agrupar por vendedor
   const vendedores = useMemo(() => {
     const mapa = new Map<string, ItemCarrito[]>();
-    for (const prod of optimisticProductos) {
+    for (const prod of productos) {
       const grupo = mapa.get(prod.vendedor) ?? [];
       grupo.push(prod);
       mapa.set(prod.vendedor, grupo);
     }
     return mapa;
-  }, [optimisticProductos]);
+  }, [productos]);
 
   const nombresVendedores = Array.from(vendedores.keys());
   const hayMultiplesVendedores = nombresVendedores.length > 1;
 
-  // Vendedor seleccionado: si hay uno solo, ya está seleccionado
   const [vendedorSeleccionado, setVendedorSeleccionado] = useState<string>(
     hayMultiplesVendedores ? "" : (nombresVendedores[0] ?? ""),
   );
 
-  if (optimisticProductos.length === 0) {
-    return <CarritoVacio />;
+  // Si luego de eliminar queda un único vendedor, seleccionarlo automáticamente
+  const vendedorActivo = hayMultiplesVendedores
+    ? vendedores.has(vendedorSeleccionado)
+      ? vendedorSeleccionado
+      : ""
+    : (nombresVendedores[0] ?? "");
+
+  if (productos.length === 0) {
+    return <CarritoVacio bloqueado={hayMutacionEnCurso} />;
   }
 
   const handleCambiarCantidad = async (id: string, nuevaCantidad: number) => {
     if (nuevaCantidad < 1) return;
+    if (actualizandoIds.has(id) || eliminandoIds.has(id)) return;
 
-    startTransition(async () => {
-      dispatchOptimistic({
-        tipo: "CAMBIAR_CANTIDAD",
-        id,
-        cantidad: nuevaCantidad,
+    setActualizandoIds((prev) => new Set(prev).add(id));
+    try {
+      const res = await actualizarCantidadEnCarrito({
+        productoId: id,
+        nuevaCantidad,
       });
-      try {
-        const res = await actualizarCantidadEnCarrito({
-          productoId: id,
-          nuevaCantidad,
-        });
-        if (!res.success) {
-          toast.error(res.error.message);
-        }
-      } catch {
-        toast.error("No se pudo actualizar la cantidad");
+      if (res.success) {
+        setProductos((prev) =>
+          prev.map((p) =>
+            p.id === id ? { ...p, cantidad: res.data.nuevaCantidad } : p,
+          ),
+        );
+      } else {
+        toast.error(res.error.message);
       }
-    });
+    } catch {
+      toast.error("No se pudo actualizar la cantidad");
+    } finally {
+      setActualizandoIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   };
 
   const handleEliminar = async (id: string) => {
-    startTransition(async () => {
-      dispatchOptimistic({ tipo: "ELIMINAR", id });
-      try {
-        const res = await eliminarDelCarrito({ productoId: id });
-        if (!res.success) {
-          toast.error(res.error.message);
-        }
-      } catch {
-        toast.error("No se pudo eliminar el producto del carrito");
+    if (eliminandoIds.has(id) || actualizandoIds.has(id)) return;
+
+    setEliminandoIds((prev) => new Set(prev).add(id));
+    try {
+      const res = await eliminarDelCarrito({ productoId: id });
+      if (res.success) {
+        setProductos((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        toast.error(res.error.message);
       }
-    });
+    } catch {
+      toast.error("No se pudo eliminar el producto del carrito");
+    } finally {
+      setEliminandoIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   };
 
-  const productosSeleccionados = vendedorSeleccionado
-    ? (vendedores.get(vendedorSeleccionado) ?? [])
+  const productosSeleccionados = vendedorActivo
+    ? (vendedores.get(vendedorActivo) ?? [])
     : [];
 
   return (
@@ -113,16 +148,19 @@ export function CarritoWrapper({
         )}
 
         {nombresVendedores.map((vendedor) => {
-          const productos = vendedores.get(vendedor) ?? [];
-          const seleccionado = vendedorSeleccionado === vendedor;
+          const productosGrupo = vendedores.get(vendedor) ?? [];
+          const seleccionado = vendedorActivo === vendedor;
 
           return (
             <GrupoVendedor
               key={vendedor}
               vendedor={vendedor}
-              productos={productos}
+              productos={productosGrupo}
               seleccionado={seleccionado}
               seleccionable={hayMultiplesVendedores}
+              eliminandoIds={eliminandoIds}
+              actualizandoIds={actualizandoIds}
+              bloqueado={hayMutacionEnCurso}
               onSeleccionar={() => setVendedorSeleccionado(vendedor)}
               onCambiarCantidad={handleCambiarCantidad}
               onEliminar={handleEliminar}
@@ -133,8 +171,9 @@ export function CarritoWrapper({
 
       <ResumenCompra
         productos={productosSeleccionados}
-        vendedorSeleccionado={vendedorSeleccionado}
+        vendedorSeleccionado={vendedorActivo}
         hayMultiplesVendedores={hayMultiplesVendedores}
+        hayMutacionEnCurso={hayMutacionEnCurso}
       />
     </div>
   );
@@ -163,6 +202,9 @@ function GrupoVendedor({
   productos,
   seleccionado,
   seleccionable,
+  eliminandoIds,
+  actualizandoIds,
+  bloqueado,
   onSeleccionar,
   onCambiarCantidad,
   onEliminar,
@@ -171,6 +213,9 @@ function GrupoVendedor({
   productos: ItemCarrito[];
   seleccionado: boolean;
   seleccionable: boolean;
+  eliminandoIds: Set<string>;
+  actualizandoIds: Set<string>;
+  bloqueado: boolean;
   onSeleccionar: () => void;
   onCambiarCantidad: (id: string, cant: number) => void;
   onEliminar: (id: string) => void;
@@ -190,10 +235,10 @@ function GrupoVendedor({
       <button
         type="button"
         onClick={seleccionable ? onSeleccionar : undefined}
-        disabled={!seleccionable}
+        disabled={!seleccionable || bloqueado}
         className={cn(
           "w-full flex items-center justify-between px-5 py-3.5 border-b border-border/40",
-          seleccionable
+          seleccionable && !bloqueado
             ? "cursor-pointer hover:bg-secondary/20 transition-colors"
             : "cursor-default",
         )}
@@ -233,6 +278,8 @@ function GrupoVendedor({
           <div key={producto.id} className="p-4 sm:p-5">
             <ProductCardCarrito
               producto={producto}
+              estaEliminando={eliminandoIds.has(producto.id)}
+              estaActualizando={actualizandoIds.has(producto.id)}
               onCambiarCantidad={onCambiarCantidad}
               onEliminar={onEliminar}
             />
@@ -249,13 +296,16 @@ function ResumenCompra({
   productos,
   vendedorSeleccionado,
   hayMultiplesVendedores,
+  hayMutacionEnCurso,
 }: {
   productos: ItemCarrito[];
   vendedorSeleccionado: string;
   hayMultiplesVendedores: boolean;
+  hayMutacionEnCurso: boolean;
 }) {
   const total = calcularTotal(productos);
-  const puedeComprar = !!vendedorSeleccionado && productos.length > 0;
+  const puedeComprar =
+    !!vendedorSeleccionado && productos.length > 0 && !hayMutacionEnCurso;
 
   return (
     <div className="lg:col-span-4">
@@ -266,7 +316,7 @@ function ResumenCompra({
           </h2>
 
           <div className="space-y-4">
-            {puedeComprar ? (
+            {vendedorSeleccionado && productos.length > 0 ? (
               <ResumenProductos productos={productos} />
             ) : (
               <p className="text-[12px] text-muted-foreground">
@@ -276,12 +326,16 @@ function ResumenCompra({
 
             <Separator className="my-4 border-border/60" />
 
-            <ResumenTotal total={total} mostrar={puedeComprar} />
+            <ResumenTotal
+              total={total}
+              mostrar={!!vendedorSeleccionado && productos.length > 0}
+            />
 
             <BotonContinuarCompra
               productos={productos}
               habilitado={puedeComprar}
               hayMultiplesVendedores={hayMultiplesVendedores}
+              hayMutacionEnCurso={hayMutacionEnCurso}
             />
           </div>
         </div>
@@ -325,10 +379,12 @@ function BotonContinuarCompra({
   productos,
   habilitado,
   hayMultiplesVendedores,
+  hayMutacionEnCurso,
 }: {
   productos: ItemCarrito[];
   habilitado: boolean;
   hayMultiplesVendedores: boolean;
+  hayMutacionEnCurso: boolean;
 }) {
   const href = useMemo(() => {
     if (!habilitado) return "#";
@@ -341,17 +397,27 @@ function BotonContinuarCompra({
       href={href}
       aria-disabled={!habilitado}
       tabIndex={habilitado ? undefined : -1}
+      onClick={(e) => {
+        if (!habilitado) e.preventDefault();
+      }}
       className={cn(
         buttonVariants({ variant: "default" }),
-        "w-full mt-6 h-14 text-[13px] uppercase tracking-wider font-semibold transition-all rounded-sm shadow-md flex items-center justify-center",
+        "w-full mt-6 h-14 text-[13px] uppercase tracking-wider font-semibold transition-all rounded-sm shadow-md flex items-center justify-center gap-2",
         habilitado
           ? "bg-foreground text-background hover:bg-foreground/90 hover:shadow-lg"
           : "pointer-events-none bg-muted text-muted-foreground shadow-none",
       )}
     >
-      {hayMultiplesVendedores && !habilitado
-        ? "Seleccioná un vendedor"
-        : "Continuar compra"}
+      {hayMutacionEnCurso ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Actualizando carrito...
+        </>
+      ) : hayMultiplesVendedores && !habilitado ? (
+        "Seleccioná un vendedor"
+      ) : (
+        "Continuar compra"
+      )}
     </Link>
   );
 }
