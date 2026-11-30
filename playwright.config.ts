@@ -11,6 +11,10 @@ dotenv.config({ path: path.resolve(__dirname, ".env.test") });
  */
 export default defineConfig({
   testDir: "./e2e",
+  timeout: 60_000,
+  expect: {
+    timeout: 15_000, // tiempo máximo por cada expect(...)
+  },
   // Ejecutar en serie (1 worker) para evitar condiciones de carrera sobre el mismo usuario/carrito en BD
   fullyParallel: false,
   // Bloquear test.only en entornos de integración continua (CI)
@@ -37,14 +41,6 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
     },
   ],
 

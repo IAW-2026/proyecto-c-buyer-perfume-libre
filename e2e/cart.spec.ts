@@ -76,9 +76,11 @@ test.describe("Caso 1: Navegación de Catálogo y Agregar al Carrito (Con Sesió
         page.getByRole("heading", { name: /resumen de compra/i }),
       ).toBeVisible();
       await expect(page.getByText(/^subtotal$/i)).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: /continuar compra/i }),
-      ).toBeVisible();
+      const linkContinuar = page.getByRole("link", {
+        name: /continuar compra/i,
+      });
+      await expect(linkContinuar).toBeVisible();
+      await expect(linkContinuar).not.toHaveAttribute("aria-disabled", "true");
     };
 
     await verificarEstadoCarrito();

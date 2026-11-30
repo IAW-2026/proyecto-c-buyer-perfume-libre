@@ -49,6 +49,9 @@ export async function iniciarSesionDesdeHeader(
     timeout: 20_000,
   });
 
+  // a veces clerk falla en renderizar el input de código de verificación si se hace click demasiado rápido
+  await page.waitForTimeout(1_000);
+
   if (await checkEmailHeading.isVisible()) {
     await completarCodigoVerificacion(page, "424242");
   }
@@ -74,10 +77,15 @@ export async function cerrarSesion(page: Page) {
   await expect(signOutOption).toBeVisible({ timeout: 10_000 });
   await signOutOption.click();
 
-  // Confirmar vuelta a estado anónimo
+  // Esperar a que finalice el estado intermedio "Cerrando sesión..." y Clerk confirme el cierre real
   await expect(
-    page.getByRole("button", { name: /^ingresar$/i }),
-  ).toBeVisible({ timeout: 15_000 });
+    page.getByRole("button", { name: /cerrando sesión/i }),
+  ).toBeHidden({ timeout: 20_000 });
+
+  // Confirmar vuelta a estado anónimo con cookies revocadas
+  await expect(page.getByRole("button", { name: /^ingresar$/i })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /**
@@ -90,6 +98,15 @@ export function getUserButtonLocator(page: Page) {
 }
 
 async function completarCodigoVerificacion(page: Page, codigo: string) {
+  const avisoEnviarCodigo = page.getByText(
+    /you need to send a verification code/i,
+  );
+  if (await avisoEnviarCodigo.isVisible()) {
+    const resendBtn = page.getByRole("button", { name: /resend/i });
+    await expect(resendBtn).toBeEnabled({ timeout: 10_000 });
+    await resendBtn.click();
+  }
+
   // Clerk puede renderizar 6 inputs individuales (uno por dígito) o un input único de código
   const otpInputs = page.locator(
     'input[autocomplete="one-time-code"], input[aria-label*="verification code" i], input[inputmode="numeric"]',
