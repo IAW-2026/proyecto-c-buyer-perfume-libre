@@ -147,21 +147,30 @@ interface FiltrosOrdenes {
   offset?: number;
 }
 
+function construirWhereOrdenes(filtros?: {
+  q?: string;
+  estado?: string;
+}): Prisma.OrdenCompraWhereInput {
+  const whereClause: Prisma.OrdenCompraWhereInput = {};
+
+  if (filtros?.q) {
+    whereClause.id = {
+      contains: filtros.q,
+      mode: "insensitive",
+    };
+  }
+
+  if (filtros?.estado && filtros.estado !== "todos") {
+    whereClause.estado = filtros.estado as EstadoOrden;
+  }
+
+  return whereClause;
+}
+
 export async function obtenerOrdenes(filtros?: FiltrosOrdenes) {
   await requireAdmin();
   try {
-    const whereClause: Prisma.OrdenCompraWhereInput = {};
-
-    if (filtros?.q) {
-      whereClause.id = {
-        contains: filtros.q,
-        mode: "insensitive",
-      };
-    }
-
-    if (filtros?.estado && filtros.estado !== "todos") {
-      whereClause.estado = filtros.estado as EstadoOrden;
-    }
+    const whereClause = construirWhereOrdenes(filtros);
 
     const limit = Math.min(Math.max(1, filtros?.limit ?? 50), 100);
     const offset = Math.max(0, filtros?.offset ?? 0);
@@ -176,6 +185,45 @@ export async function obtenerOrdenes(filtros?: FiltrosOrdenes) {
     });
 
     return ordenes;
+  } catch (error) {
+    console.error(error);
+    throw new Error("No se pudieron obtener las órdenes");
+  }
+}
+
+export async function obtenerOrdenesPaginadas(filtros?: {
+  q?: string;
+  estado?: string;
+  page?: number;
+  limit?: number;
+}) {
+  await requireAdmin();
+  try {
+    const whereClause = construirWhereOrdenes(filtros);
+    const limit = Math.min(Math.max(1, Math.floor(filtros?.limit ?? 10)), 100);
+    const pageSolicitada = Math.max(1, Math.floor(filtros?.page ?? 1));
+
+    const total = await prisma.ordenCompra.count({ where: whereClause });
+    const totalPaginas = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(pageSolicitada, totalPaginas);
+    const skip = (page - 1) * limit;
+
+    const ordenes = await prisma.ordenCompra.findMany({
+      where: whereClause,
+      take: limit,
+      skip,
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return {
+      ordenes,
+      total,
+      page,
+      limit,
+      totalPaginas,
+    };
   } catch (error) {
     console.error(error);
     throw new Error("No se pudieron obtener las órdenes");
@@ -290,24 +338,83 @@ export async function actualizarEstadoOrdenAdmin(
   }
 }
 
+function mapearUsuarioClerk(user: {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  emailAddresses: { emailAddress: string }[];
+  imageUrl: string;
+  createdAt: number;
+  banned: boolean;
+}) {
+  return {
+    id: user.id,
+    nombre:
+      `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Sin nombre",
+    email: user.emailAddresses[0]?.emailAddress || "Sin email",
+    imagenUrl: user.imageUrl,
+    fechaRegistro: user.createdAt,
+    estaBaneado: user.banned,
+  };
+}
+
 export async function obtenerUsuarios() {
   await requireAdmin();
   try {
     const client = await clerkClient();
     const response = await client.users.getUserList();
 
-    return response.data.map((user) => ({
-      id: user.id,
-      nombre:
-        `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Sin nombre",
-      email: user.emailAddresses[0]?.emailAddress || "Sin email",
-      imagenUrl: user.imageUrl,
-      fechaRegistro: user.createdAt,
-      estaBaneado: user.banned,
-    }));
+    return response.data.map(mapearUsuarioClerk);
   } catch (error) {
     console.error("Error al obtener usuarios:", error);
     return [];
+  }
+}
+
+export async function obtenerUsuariosPaginados(opciones?: {
+  page?: number;
+  limit?: number;
+}) {
+  await requireAdmin();
+  const limit = Math.min(Math.max(1, Math.floor(opciones?.limit ?? 10)), 100);
+  const pageSolicitada = Math.max(1, Math.floor(opciones?.page ?? 1));
+
+  try {
+    const client = await clerkClient();
+    let response = await client.users.getUserList({
+      limit,
+      offset: (pageSolicitada - 1) * limit,
+      orderBy: "-created_at",
+    });
+
+    const total = response.totalCount ?? response.data.length;
+    const totalPaginas = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(pageSolicitada, totalPaginas);
+
+    if (page !== pageSolicitada && total > 0) {
+      response = await client.users.getUserList({
+        limit,
+        offset: (page - 1) * limit,
+        orderBy: "-created_at",
+      });
+    }
+
+    return {
+      usuarios: response.data.map(mapearUsuarioClerk),
+      total,
+      page,
+      limit,
+      totalPaginas,
+    };
+  } catch (error) {
+    console.error("Error al obtener usuarios:", error);
+    return {
+      usuarios: [],
+      total: 0,
+      page: 1,
+      limit,
+      totalPaginas: 1,
+    };
   }
 }
 

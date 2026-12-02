@@ -1,4 +1,5 @@
-import { obtenerOrdenes } from "@/actions/admin";
+import { Suspense } from "react";
+import { obtenerOrdenesPaginadas } from "@/actions/admin";
 import {
   Table,
   TableBody,
@@ -16,6 +17,7 @@ import { es } from "date-fns/locale";
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { FiltrosOrdenes } from "@/components/admin/ordenes/FiltrosOrdenes";
+import { PaginadorAdmin } from "@/components/admin/PaginadorAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +27,31 @@ export const metadata = {
     "Revisa el historial completo de transacciones, importes y estados de logística de Perfume Libre.",
 };
 
+const ORDENES_POR_PAGINA = 10;
+
 export default async function AdminOrdenesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; estado?: string }>;
+  searchParams: Promise<{ q?: string; estado?: string; page?: string }>;
 }) {
-  const { q, estado } = await searchParams;
+  const { q, estado, page } = await searchParams;
+  const paginaSolicitada = Number(page);
+  const paginaInicial =
+    Number.isFinite(paginaSolicitada) && paginaSolicitada > 0
+      ? Math.floor(paginaSolicitada)
+      : 1;
 
-  const ordenes = await obtenerOrdenes({ q, estado });
+  const {
+    ordenes,
+    total,
+    page: paginaActual,
+    limit,
+  } = await obtenerOrdenesPaginadas({
+    q,
+    estado,
+    page: paginaInicial,
+    limit: ORDENES_POR_PAGINA,
+  });
 
   return (
     <div className="space-y-6">
@@ -51,7 +70,7 @@ export default async function AdminOrdenesPage({
       <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden py-0 gap-0">
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="border-b border-border/40">
+            <TableHeader className="bg-secondary/30 border-b border-border/40">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground px-6 h-12">
                   Fecha
@@ -136,6 +155,15 @@ export default async function AdminOrdenesPage({
           </Table>
         </CardContent>
       </Card>
+
+      <Suspense fallback={null}>
+        <PaginadorAdmin
+          total={total}
+          limite={limit}
+          paginaActual={paginaActual}
+          etiqueta="órdenes"
+        />
+      </Suspense>
     </div>
   );
 }

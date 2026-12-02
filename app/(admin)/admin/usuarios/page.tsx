@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -11,13 +12,35 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Image from "next/image";
-import { obtenerUsuarios } from "@/actions/admin";
+import { obtenerUsuariosPaginados } from "@/actions/admin";
 import BotonEstadoUsuario from "@/components/admin/usuarios/BotonEstadoUsuario";
+import { PaginadorAdmin } from "@/components/admin/PaginadorAdmin";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminUsuariosPage() {
-  const usuarios = await obtenerUsuarios();
+const USUARIOS_POR_PAGINA = 10;
+
+export default async function AdminUsuariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const paginaSolicitada = Number(page);
+  const paginaInicial =
+    Number.isFinite(paginaSolicitada) && paginaSolicitada > 0
+      ? Math.floor(paginaSolicitada)
+      : 1;
+
+  const {
+    usuarios,
+    total,
+    page: paginaActual,
+    limit,
+  } = await obtenerUsuariosPaginados({
+    page: paginaInicial,
+    limit: USUARIOS_POR_PAGINA,
+  });
 
   return (
     <div className="space-y-6">
@@ -34,7 +57,7 @@ export default async function AdminUsuariosPage() {
       <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden py-0 gap-0">
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="border-b border-border/40">
+            <TableHeader className="bg-secondary/30 border-b border-border/40">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground px-6 h-12 w-75">
                   Usuario
@@ -135,6 +158,15 @@ export default async function AdminUsuariosPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Suspense fallback={null}>
+        <PaginadorAdmin
+          total={total}
+          limite={limit}
+          paginaActual={paginaActual}
+          etiqueta="usuarios"
+        />
+      </Suspense>
     </div>
   );
 }

@@ -34,6 +34,7 @@ export function FiltrosOrdenes() {
 
   const updateFiltro = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (value && value !== "Todos") {
       params.set(key, value);
@@ -41,8 +42,9 @@ export function FiltrosOrdenes() {
       params.delete(key);
     }
 
+    const query = params.toString();
     startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`);
+      router.replace(query ? `${pathname}?${query}` : pathname);
     });
   };
 
