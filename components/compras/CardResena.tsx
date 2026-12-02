@@ -51,7 +51,9 @@ export default function CardResena({
 
   const manejarEnvio = async () => {
     if (rating === 0) {
-      toast.warning("Por favor seleccioná una calificación de 1 a 5 estrellas.");
+      toast.warning(
+        "Por favor seleccioná una calificación de 1 a 5 estrellas.",
+      );
       return;
     }
     setEstado("enviando");
@@ -100,8 +102,8 @@ export default function CardResena({
   }
 
   return (
-    <Card className="rounded-sm border-border/60 shadow-sm h-full flex flex-col">
-      <CardHeader className="pb-4 border-b border-border/40 bg-secondary/30">
+    <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+      <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
         <CardTitle className="text-[13px] uppercase tracking-[0.08em] font-bold text-foreground">
           {titulo}
         </CardTitle>
@@ -110,7 +112,7 @@ export default function CardResena({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="pt-5 flex flex-col grow gap-5">
+      <CardContent className="pt-5 flex flex-col grow gap-5 pb-6 px-6">
         {/* ESTRELLAS DORADAS */}
         <div className="flex gap-1.5 justify-center sm:justify-start">
           {[1, 2, 3, 4, 5].map((star) => (

@@ -31,7 +31,7 @@ export default async function AdminUsuariosPage() {
         </p>
       </div>
 
-      <Card className="rounded-sm border-border/60 bg-secondary/30 shadow-sm overflow-hidden">
+      <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden py-0 gap-0">
         <CardContent className="p-0">
           <Table>
             <TableHeader className="border-b border-border/40">

@@ -66,8 +66,8 @@ export function GestionEstadoOrden({
   };
 
   return (
-    <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden">
-      <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+    <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+      <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
         <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
           <SlidersHorizontal className="h-3.5 w-3.5 text-accent" /> Gestión de
           Estado

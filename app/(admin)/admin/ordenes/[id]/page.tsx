@@ -107,8 +107,8 @@ export default async function AdminDetalleOrdenPage({
             <DestinoCard />
           </div>
 
-          <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden">
-            <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+          <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+            <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
                 <Package className="h-3.5 w-3.5 text-accent" /> Artículos y
                 Proveedores
@@ -174,10 +174,7 @@ export default async function AdminDetalleOrdenPage({
         </div>
 
         <div className="space-y-6">
-          <GestionEstadoOrden
-            ordenId={orden.id}
-            estadoActual={orden.estado}
-          />
+          <GestionEstadoOrden ordenId={orden.id} estadoActual={orden.estado} />
 
           <PagoCard
             total={orden.total}
@@ -201,8 +198,8 @@ export default async function AdminDetalleOrdenPage({
     email: string;
   }) {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <User className="h-3.5 w-3.5 text-accent" /> Comprador
           </CardTitle>
@@ -223,8 +220,8 @@ export default async function AdminDetalleOrdenPage({
 
   function DestinoCard() {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <Truck className="h-3.5 w-3.5 text-accent" /> Logística de Destino
           </CardTitle>
@@ -262,8 +259,8 @@ export default async function AdminDetalleOrdenPage({
     envioId: string;
   }) {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm sticky top-24 overflow-hidden">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <CreditCard className="h-3.5 w-3.5 text-accent" /> Auditoría
             Financiera
