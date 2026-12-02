@@ -1,5 +1,12 @@
 // components/producto/SeccionResenas.tsx
-import { Sparkles, Star, Package, User, MessageCircle, Clock } from "lucide-react";
+import {
+  Sparkles,
+  Star,
+  Package,
+  User,
+  MessageCircle,
+  Clock,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { obtenerResumenYResenas } from "@/actions/resumen-ia";
 
@@ -24,7 +31,8 @@ export default async function SeccionResenas({
             Aún no hay opiniones sobre este perfume
           </h2>
           <p className="text-[13px] text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Sé el primero en dejar una reseña al recibir tu pedido para ayudar a otros miembros de la comunidad.
+            Sé el primero en dejar una reseña al recibir tu pedido para ayudar a
+            otros miembros de la comunidad.
           </p>
         </section>
       </div>
@@ -62,7 +70,8 @@ export default async function SeccionResenas({
               {promedioCalificacion}
             </span>
             <span className="text-[12px] text-muted-foreground">
-              ({resenas.length} {resenas.length === 1 ? "opinión" : "opiniones"})
+              ({resenas.length} {resenas.length === 1 ? "opinión" : "opiniones"}
+              )
             </span>
           </div>
         </div>
@@ -101,7 +110,8 @@ export default async function SeccionResenas({
           <div className="p-4 rounded-sm border border-border/60 bg-secondary/20 flex items-center gap-3">
             <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
             <p className="text-[12px] text-muted-foreground">
-              El análisis inteligente de IA se encuentra en procesamiento y estará disponible a la brevedad.
+              El análisis inteligente de IA se encuentra en procesamiento y
+              estará disponible a la brevedad.
             </p>
           </div>
         )}

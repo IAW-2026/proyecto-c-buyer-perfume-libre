@@ -92,8 +92,8 @@ function DireccionSeleccionadaCard({
 }) {
   return (
     <aside className="lg:sticky lg:top-24 space-y-4">
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden">
-        <CardHeader className="bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-5">
+      <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 text-foreground">
               <MapPinned className="h-4 w-4" />

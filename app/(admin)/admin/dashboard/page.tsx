@@ -64,8 +64,8 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden">
-        <CardHeader className="bg-secondary/30 border-b border-border/40 pb-5 pt-6 px-6">
+      <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-5 pt-6 px-6">
           <CardTitle className="text-[13px] uppercase tracking-[0.08em] font-bold text-foreground">
             Tendencia de Ventas (Últimos 6 meses)
           </CardTitle>

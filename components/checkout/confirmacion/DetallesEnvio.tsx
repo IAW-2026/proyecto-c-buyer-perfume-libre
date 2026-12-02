@@ -12,8 +12,8 @@ export default function DetallesEnvio({
   direccion: DireccionDb;
 }) {
   return (
-    <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card">
-      <CardHeader className="bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
+    <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+      <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
         <CardTitle className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest flex items-center gap-2.5 text-foreground">
           <Truck className="w-4 h-4 text-accent" />
           Datos de entrega

@@ -1,12 +1,8 @@
 "use server";
 
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
 import { obtenerDetallePerfume } from "@/lib/api";
-import { EstadoOrden } from "@/lib/generated/prisma/enums";
 import { requireUser } from "@/lib/auth/guards";
-import { createAdminAction } from "@/lib/errors/safe-action";
 import { NotFoundError } from "@/lib/errors/domain-errors";
 import { Perfume } from "@/schema/perfume.schema";
 
@@ -191,33 +187,3 @@ export async function obtenerCantidadDeProductosComprados(ordenId: string) {
 
   return cantidadComprados._sum.cantidad;
 }
-
-/**
- * Server Action protegida con rol ADMIN para simulación y pruebas controladas de envíos.
- * Valida los parámetros con Zod y asegura que no pueda ser invocada por compradores ordinarios.
- */
-export const simularCambioEstado = createAdminAction({
-  schema: z.object({
-    ordenId: z.string().min(1, "ID de orden requerido"),
-    itemId: z.string().min(1, "ID de ítem requerido"),
-    nuevoEstado: z.nativeEnum(EstadoOrden),
-  }),
-  handler: async ({ ordenId, itemId, nuevoEstado }) => {
-    const orden = await prisma.ordenCompra.findUnique({
-      where: { id: ordenId },
-    });
-
-    if (!orden) {
-      throw new NotFoundError("Orden de compra", ordenId);
-    }
-
-    await prisma.ordenCompra.update({
-      where: { id: ordenId },
-      data: { estado: nuevoEstado },
-    });
-
-    revalidatePath(`/compras/${ordenId}?itemId=${itemId}`);
-    revalidatePath(`/admin/ordenes/${ordenId}`);
-    return { success: true, nuevoEstado };
-  },
-});

@@ -8,17 +8,13 @@ import { Separator } from "@/components/ui/separator";
 import { cn, formatearPrecio, obtenerLabelEstado } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  EstadosOrden,
-  ItemDeOrdenDetallado,
-} from "@/schema/perfume.schema";
+import { EstadosOrden, ItemDeOrdenDetallado } from "@/schema/perfume.schema";
 import { format } from "date-fns/format";
 import { es } from "date-fns/locale";
 import { ArrowLeft, Calendar, CreditCard, Truck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { obtenerDetallePerfume, obtenerHistorialEnvio } from "@/lib/api";
 import { SeccionResenas } from "@/components/compras/SeccionResenas";
-import { SimuladorEnvio } from "@/components/compras/SelectorEnvio";
 import { obtenerEstadoResenasOrden } from "@/actions/resenas";
 
 type Props = {
@@ -84,9 +80,6 @@ function DetalleCompra({
           <ArrowLeft className="mr-2 h-3.5 w-3.5" />
           Volver al historial
         </Link>
-        {process.env.USE_REAL_API !== "true" && (
-          <SimuladorEnvio ordenId={orden.ordenCompraId} itemId={orden.idItem} />
-        )}
       </div>
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -153,8 +146,8 @@ function PanelPrincipal({
 
 function CardSeguimiento({ orden }: { orden: ItemDeOrdenDetallado }) {
   return (
-    <Card className="overflow-hidden rounded-sm border-border/60 shadow-sm">
-      <CardHeader className="bg-secondary/30 pb-4 border-b border-border/60">
+    <Card className="overflow-hidden rounded-sm border-border/60 shadow-sm py-0 gap-0">
+      <CardHeader className="rounded-none bg-secondary/30 py-4 px-6 border-b border-border/60">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2.5 text-foreground">
             <Truck className="h-4 w-4" />
@@ -167,7 +160,7 @@ function CardSeguimiento({ orden }: { orden: ItemDeOrdenDetallado }) {
           </span>
         </div>
       </CardHeader>
-      <CardContent className="pt-8">
+      <CardContent className="pt-6 pb-6 px-6">
         <div className="mb-8 flex items-center gap-2">
           <p className="text-[12px] uppercase tracking-wider font-semibold text-muted-foreground">
             Estado actual:
@@ -260,13 +253,13 @@ function ResumenProductoComprado({ orden }: { orden: ItemDeOrdenDetallado }) {
 function ResumenPago({ orden }: { orden: ItemDeOrdenDetallado }) {
   return (
     <div className="space-y-6">
-      <Card className="rounded-sm border-border/60 shadow-sm sticky top-24">
-        <CardHeader className="bg-secondary/30 pb-4 border-b border-border/60">
+      <Card className="overflow-hidden rounded-sm border-border/60 shadow-sm sticky top-24 py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 py-4 px-6 border-b border-border/60">
           <CardTitle className="text-[13px] uppercase tracking-[0.08em] font-bold text-foreground">
             Resumen de costos
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4 pt-6 pb-6 px-6">
           <div className="flex justify-between text-[13px] font-light text-muted-foreground">
             <span>
               {orden.ordenCompra.itemsComprados > 1
