@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # next.js
 /.next/
@@ -23,6 +25,7 @@
 # misc
 .DS_Store
 *.pem
+/doc*
 
 # debug
 npm-debug.log*
@@ -50,4 +53,3 @@ todo.txt
 
 .vercel
 .env*
-/doc*

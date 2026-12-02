@@ -1,0 +1,204 @@
+import { describe, it, expect } from "vitest";
+import {
+  obtenerAdminPageData,
+  obtenerOrdenes,
+  obtenerOrdenPorId,
+  actualizarEstadoOrdenAdmin,
+  alternarEstadoUsuario,
+} from "../admin";
+import { actualizarRol } from "../usuario";
+import { RolUsuario, EstadoOrden } from "@/lib/generated/prisma/client";
+import {
+  mockUser,
+  mockAdmin,
+  mockUnauthenticated,
+} from "@/tests/helpers/auth-mock";
+import { prismaMock } from "@/tests/helpers/prisma-mock";
+import { revalidatePath } from "next/cache";
+import { clerkClient } from "@clerk/nextjs/server";
+import { ForbiddenError, UnauthorizedError } from "@/lib/errors/domain-errors";
+
+describe("actions/admin.ts - Seguridad RBAC y Operaciones de Administración", () => {
+  describe("Control de Acceso Global (RBAC)", () => {
+    it("bloquea llamadas anónimas arrojando UnauthorizedError", async () => {
+      mockUnauthenticated();
+
+      await expect(obtenerAdminPageData()).rejects.toThrow(UnauthorizedError);
+      await expect(obtenerOrdenes()).rejects.toThrow(UnauthorizedError);
+      await expect(obtenerOrdenPorId("orden_999")).rejects.toThrow(
+        UnauthorizedError,
+      );
+      await expect(
+        actualizarEstadoOrdenAdmin("orden_999", EstadoOrden.ENTREGADO),
+      ).rejects.toThrow(UnauthorizedError);
+      await expect(
+        alternarEstadoUsuario("user_a_banear", false),
+      ).rejects.toThrow(UnauthorizedError);
+    });
+
+    it("bloquea obtenerAdminPageData si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(obtenerAdminPageData()).rejects.toThrow(ForbiddenError);
+      expect(prismaMock.ordenCompra.aggregate).not.toHaveBeenCalled();
+    });
+
+    it("bloquea obtenerOrdenes si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(obtenerOrdenes()).rejects.toThrow(ForbiddenError);
+      expect(prismaMock.ordenCompra.findMany).not.toHaveBeenCalled();
+    });
+
+    it("bloquea obtenerOrdenPorId si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(obtenerOrdenPorId("orden_999")).rejects.toThrow(
+        ForbiddenError,
+      );
+      expect(prismaMock.ordenCompra.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("bloquea actualizarEstadoOrdenAdmin si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(
+        actualizarEstadoOrdenAdmin("orden_999", EstadoOrden.ENTREGADO),
+      ).rejects.toThrow(ForbiddenError);
+      expect(prismaMock.ordenCompra.update).not.toHaveBeenCalled();
+    });
+
+    it("bloquea alternarEstadoUsuario si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(
+        alternarEstadoUsuario("user_a_banear", false),
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("bloquea actualizarRol si el usuario no es ADMIN arrojando ForbiddenError", async () => {
+      mockUser("comprador_123", "USER");
+
+      await expect(
+        actualizarRol("user_target", RolUsuario.ADMIN),
+      ).rejects.toThrow(ForbiddenError);
+      expect(prismaMock.usuario.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Operaciones Permitidas para ADMIN", () => {
+    it("obtenerAdminPageData calcula métricas agregadas correctamente", async () => {
+      mockAdmin("admin_supremo");
+
+      // Mock de aggregate (ganancias)
+      prismaMock.ordenCompra.aggregate.mockResolvedValue({
+        _sum: { total: 1000000 }, // 1.000.000 centavos -> comisión 10% = 100.000
+      });
+
+      // Mock de cantidad de órdenes
+      prismaMock.ordenCompra.count.mockResolvedValue(42);
+
+      // Mock de cantidad de usuarios activos
+      prismaMock.usuario.count.mockResolvedValue(15);
+
+      // Mock de gráfico de ventas
+      prismaMock.ordenCompra.findMany.mockResolvedValue([
+        { createdAt: new Date(), total: 500000 },
+      ]);
+
+      const data = await obtenerAdminPageData();
+
+      expect(data).not.toBeNull();
+      expect(data?.ganancia).toBe(100000);
+      expect(data?.ordenes).toBe(42);
+      expect(data?.usuarios).toBe(15);
+      expect(Array.isArray(data?.grafico)).toBe(true);
+    });
+
+    it("obtenerOrdenes filtra por texto y estado cuando se especifican", async () => {
+      mockAdmin("admin_supremo");
+
+      const ordenesMock = [
+        { id: "orden_abc_1", estado: EstadoOrden.PAGADO, total: 50000 },
+      ];
+      prismaMock.ordenCompra.findMany.mockResolvedValue(ordenesMock);
+
+      const res = await obtenerOrdenes({
+        q: "abc",
+        estado: "PAGADO",
+        limit: 10,
+        offset: 0,
+      });
+
+      expect(res).toEqual(ordenesMock);
+      expect(prismaMock.ordenCompra.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 10,
+          skip: 0,
+          where: expect.objectContaining({
+            estado: EstadoOrden.PAGADO,
+          }),
+        }),
+      );
+    });
+
+    it("obtenerOrdenPorId recupera la orden junto con los datos de dirección de envío", async () => {
+      mockAdmin("admin_supremo");
+
+      const ordenMock = {
+        id: "orden_123",
+        direccionId: "dir_456",
+        items: [
+          { id: "item_1", productoId: "prod_1", precio: 1000, cantidad: 1 },
+        ],
+      };
+      const direccionMock = {
+        localidad: "CABA",
+        provincia: "Buenos Aires",
+        codigoPostal: "1000",
+        telefono: "1122334455",
+      };
+
+      prismaMock.ordenCompra.findUnique.mockResolvedValue(ordenMock);
+      prismaMock.direccion.findUnique.mockResolvedValue(direccionMock);
+
+      const res = await obtenerOrdenPorId("orden_123");
+
+      expect(res.orden).toEqual(ordenMock);
+      expect(res.direccion).toEqual(direccionMock);
+    });
+
+    it("actualizarEstadoOrdenAdmin persiste el nuevo estado y revalida las rutas de cache", async () => {
+      mockAdmin("admin_supremo");
+      prismaMock.ordenCompra.update.mockResolvedValue({
+        id: "orden_123",
+        estado: EstadoOrden.ENTREGADO,
+      });
+
+      const res = await actualizarEstadoOrdenAdmin(
+        "orden_123",
+        EstadoOrden.ENTREGADO,
+      );
+
+      expect(res.success).toBe(true);
+      expect(prismaMock.ordenCompra.update).toHaveBeenCalledWith({
+        where: { id: "orden_123" },
+        data: { estado: EstadoOrden.ENTREGADO },
+      });
+      expect(revalidatePath).toHaveBeenCalledWith("/admin/ordenes/orden_123");
+      expect(revalidatePath).toHaveBeenCalledWith("/admin/ordenes");
+    });
+
+    it("alternarEstadoUsuario suspende al usuario en Clerk y revalida el panel", async () => {
+      mockAdmin("admin_supremo");
+      const client = await clerkClient();
+
+      // Probar banear (estaBaneado actual = false -> pasa a banear)
+      const res = await alternarEstadoUsuario("user_a_banear", false);
+
+      expect(res.success).toBe(true);
+      expect(client.users.banUser).toHaveBeenCalledWith("user_a_banear");
+      expect(revalidatePath).toHaveBeenCalledWith("/admin/usuarios");
+    });
+  });
+});
