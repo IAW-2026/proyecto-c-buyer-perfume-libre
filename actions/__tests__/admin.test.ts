@@ -7,7 +7,7 @@ import {
   alternarEstadoUsuario,
 } from "../admin";
 import { actualizarRol } from "../usuario";
-import { RolUsuario, EstadoOrden } from "@/lib/generated/prisma/client";
+import { RolUsuario, EstadoOrden, Prisma } from "@/lib/generated/prisma/client";
 import {
   mockUser,
   mockAdmin,
@@ -168,7 +168,7 @@ describe("actions/admin.ts - Seguridad RBAC y Operaciones de Administración", (
       expect(res.direccion).toEqual(direccionMock);
     });
 
-    it("actualizarEstadoOrdenAdmin persiste el nuevo estado y revalida las rutas de cache", async () => {
+    it("actualizarEstadoOrdenAdmin persiste el nuevo estado y revalida las rutas de admin y comprador", async () => {
       mockAdmin("admin_supremo");
       prismaMock.ordenCompra.update.mockResolvedValue({
         id: "orden_123",
@@ -187,6 +187,59 @@ describe("actions/admin.ts - Seguridad RBAC y Operaciones de Administración", (
       });
       expect(revalidatePath).toHaveBeenCalledWith("/admin/ordenes/orden_123");
       expect(revalidatePath).toHaveBeenCalledWith("/admin/ordenes");
+      expect(revalidatePath).toHaveBeenCalledWith("/compras");
+      expect(revalidatePath).toHaveBeenCalledWith("/compras/orden_123");
+    });
+
+    it("actualizarEstadoOrdenAdmin valida parámetros con Zod y rechaza estados u IDs inválidos", async () => {
+      mockAdmin("admin_supremo");
+
+      const resIdInvalido = await actualizarEstadoOrdenAdmin(
+        "   ",
+        EstadoOrden.PAGADO,
+      );
+      expect(resIdInvalido.success).toBe(false);
+      expect(prismaMock.ordenCompra.update).not.toHaveBeenCalled();
+
+      const resEstadoInvalido = await actualizarEstadoOrdenAdmin(
+        "orden_123",
+        "ESTADO_INEXISTENTE" as EstadoOrden,
+      );
+      expect(resEstadoInvalido.success).toBe(false);
+      expect(prismaMock.ordenCompra.update).not.toHaveBeenCalled();
+    });
+
+    it("actualizarEstadoOrdenAdmin permite transiciones arbitrarias y maneja órdenes inexistentes (P2025)", async () => {
+      mockAdmin("admin_supremo");
+      prismaMock.ordenCompra.update.mockResolvedValue({
+        id: "orden_123",
+        estado: EstadoOrden.PENDIENTE,
+      });
+
+      const resArbitrario = await actualizarEstadoOrdenAdmin(
+        "orden_123",
+        EstadoOrden.PENDIENTE,
+      );
+      expect(resArbitrario).toEqual({
+        success: true,
+        estado: EstadoOrden.PENDIENTE,
+      });
+
+      prismaMock.ordenCompra.update.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Record not found", {
+          code: "P2025",
+          clientVersion: "7.8.0",
+        }),
+      );
+
+      const resNoEncontrada = await actualizarEstadoOrdenAdmin(
+        "orden_inexistente",
+        EstadoOrden.CANCELADO,
+      );
+      expect(resNoEncontrada).toEqual({
+        success: false,
+        error: "La orden no fue encontrada",
+      });
     });
 
     it("alternarEstadoUsuario suspende al usuario en Clerk y revalida el panel", async () => {

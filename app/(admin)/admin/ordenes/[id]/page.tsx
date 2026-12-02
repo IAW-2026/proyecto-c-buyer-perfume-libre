@@ -1,8 +1,11 @@
 import { obtenerDatosUsuario, obtenerOrdenPorId } from "@/actions/admin";
+import { GestionEstadoOrden } from "@/components/admin/ordenes/GestionEstadoOrden";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { obtenerDetallesProductos } from "@/lib/api";
-import { formatearPrecio } from "@/lib/utils";
+import { cn, formatearPrecio, obtenerLabelEstado } from "@/lib/utils";
+import { COLOR_ESTADOS } from "@/schema/perfume.schema";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -62,9 +65,20 @@ export default async function AdminDetalleOrdenPage({
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
             Centro de Control de Ventas
           </span>
-          <h1 className="text-[28px] md:text-[34px] font-normal text-foreground tracking-tight mt-1">
-            Orden #{orden.id.toUpperCase()}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3 mt-1">
+            <h1 className="text-[28px] md:text-[34px] font-normal text-foreground tracking-tight">
+              Orden #{orden.id.toUpperCase()}
+            </h1>
+            <Badge
+              variant="secondary"
+              className={cn(
+                COLOR_ESTADOS[orden.estado],
+                "uppercase tracking-widest font-bold text-[10px] rounded-sm px-2.5 py-1 border-none shadow-none",
+              )}
+            >
+              {obtenerLabelEstado(orden.estado)}
+            </Badge>
+          </div>
           <p className="text-[13px] font-light text-muted-foreground mt-1">
             Registrada el{" "}
             {format(
@@ -160,6 +174,11 @@ export default async function AdminDetalleOrdenPage({
         </div>
 
         <div className="space-y-6">
+          <GestionEstadoOrden
+            ordenId={orden.id}
+            estadoActual={orden.estado}
+          />
+
           <PagoCard
             total={orden.total}
             costoEnvio={orden.costoEnvio}

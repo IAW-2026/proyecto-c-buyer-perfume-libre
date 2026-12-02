@@ -18,7 +18,6 @@ import { ArrowLeft, Calendar, CreditCard, Truck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { obtenerDetallePerfume, obtenerHistorialEnvio } from "@/lib/api";
 import { SeccionResenas } from "@/components/compras/SeccionResenas";
-import { SimuladorEnvio } from "@/components/compras/SelectorEnvio";
 import { obtenerEstadoResenasOrden } from "@/actions/resenas";
 
 type Props = {
@@ -84,9 +83,6 @@ function DetalleCompra({
           <ArrowLeft className="mr-2 h-3.5 w-3.5" />
           Volver al historial
         </Link>
-        {process.env.USE_REAL_API !== "true" && (
-          <SimuladorEnvio ordenId={orden.ordenCompraId} itemId={orden.idItem} />
-        )}
       </div>
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

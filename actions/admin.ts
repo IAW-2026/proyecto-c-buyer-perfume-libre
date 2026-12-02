@@ -1,6 +1,7 @@
 "use server";
 
 import { clerkClient } from "@clerk/nextjs/server";
+import { z } from "zod";
 import { EstadoOrden, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { EstadoOrdenType, EstadosOrden } from "@/schema/perfume.schema";
@@ -236,22 +237,54 @@ export async function obtenerDatosUsuario(usuarioId: string) {
   }
 }
 
+const actualizarEstadoOrdenSchema = z.object({
+  ordenId: z.string().trim().min(1, "ID de orden requerido"),
+  nuevoEstado: z.nativeEnum(EstadoOrden, {
+    message: "Estado de orden inválido",
+  }),
+});
+
+/**
+ * Actualiza manualmente el estado de una orden desde el panel de administración.
+ * Herramienta operativa de soporte: permite transiciones arbitrarias entre estados válidos.
+ */
 export async function actualizarEstadoOrdenAdmin(
   ordenId: string,
   nuevoEstado: EstadoOrden,
 ) {
   await requireAdmin();
+
+  const parsed = actualizarEstadoOrdenSchema.safeParse({
+    ordenId,
+    nuevoEstado,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Parámetros inválidos",
+    };
+  }
+
   try {
     await prisma.ordenCompra.update({
-      where: { id: ordenId },
-      data: { estado: nuevoEstado },
+      where: { id: parsed.data.ordenId },
+      data: { estado: parsed.data.nuevoEstado },
     });
 
-    revalidatePath(`/admin/ordenes/${ordenId}`);
+    revalidatePath(`/admin/ordenes/${parsed.data.ordenId}`);
     revalidatePath("/admin/ordenes");
+    revalidatePath("/compras");
+    revalidatePath(`/compras/${parsed.data.ordenId}`);
 
-    return { success: true };
+    return { success: true, estado: parsed.data.nuevoEstado };
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return { success: false, error: "La orden no fue encontrada" };
+    }
     console.error(error);
     return { success: false, error: "No se pudo actualizar el estado" };
   }
