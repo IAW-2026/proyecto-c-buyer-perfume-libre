@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import * as checkoutActions from "../checkout";
 import {
   iniciarProcesamientoCompra,
   obtenerOrdenDeUsuario,
+  vaciarCarrito,
 } from "../checkout";
 import { EstadoOrden } from "@/lib/generated/prisma/client";
 import { mockUser, mockUnauthenticated } from "@/tests/helpers/auth-mock";
@@ -11,7 +13,11 @@ import {
   crearItemCarritoFixture,
   crearSnapshotProductoFixture,
 } from "@/tests/helpers/fixtures";
-import { NotFoundError } from "@/lib/errors/domain-errors";
+import {
+  NotFoundError,
+  UnauthorizedError,
+  ForbiddenError,
+} from "@/lib/errors/domain-errors";
 
 // Mock de funciones de lib/api
 const mockObtenerSnapshotsProductos = vi.fn();
@@ -83,6 +89,28 @@ describe("actions/checkout.ts - Flujo de Compra, IDOR y Transaccionalidad", () =
           }),
         }),
       );
+    });
+
+    it("vaciarCarrito rechaza peticiones no autenticadas o de terceros sin rol ADMIN", async () => {
+      mockUnauthenticated();
+      await expect(vaciarCarrito("user_victima")).rejects.toThrow(UnauthorizedError);
+
+      mockUser("user_atacante", "USER");
+      prismaMock.usuario.findUnique.mockResolvedValue({ rol: "USER" });
+      await expect(vaciarCarrito("user_victima")).rejects.toThrow(ForbiddenError);
+      expect(prismaMock.carrito.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("no expone funciones internas sensibles como Server Actions públicas", () => {
+      const exportsPublicos = Object.keys(checkoutActions);
+      expect(exportsPublicos).not.toContain("aprobarOrden");
+      expect(exportsPublicos).not.toContain("rechazarOrden");
+      expect(exportsPublicos).not.toContain("actualizarEstadoEnvio");
+      expect(exportsPublicos).not.toContain("actualizarOrden");
+      expect(exportsPublicos).not.toContain("obtenerOrden");
+      expect(exportsPublicos).not.toContain("verDetallesOrden");
+      expect(exportsPublicos).not.toContain("obtenerItemsOrdenParaSeller");
+      expect(exportsPublicos).not.toContain("obtenerEstadoOrden");
     });
   });
 

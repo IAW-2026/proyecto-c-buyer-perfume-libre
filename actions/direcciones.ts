@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Direccion } from "@/schema/direccion.schema";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { asegurarUsuario } from "./usuario";
+import { asegurarUsuario } from "@/lib/services/usuario";
 
 export async function obtenerDireccionesUsuario() {
   try {

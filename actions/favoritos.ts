@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { createAuthAction } from "@/lib/errors/safe-action";
 import { NotFoundError, ForbiddenError } from "@/lib/errors/domain-errors";
-import { asegurarUsuario } from "./usuario";
+import { asegurarUsuario } from "@/lib/services/usuario";
 
 export const toggleFavorito = createAuthAction({
   schema: z.object({

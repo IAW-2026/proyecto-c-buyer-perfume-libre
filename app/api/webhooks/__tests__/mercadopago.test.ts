@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import crypto from "crypto";
 import { validarFirmaMercadoPago, POST } from "../mercadopago/route";
 
-// Mock de Server Actions invocadas por el webhook
+// Mock de servicios de órdenes invocados por el webhook
 const mockAprobarOrden = vi.fn();
 const mockRechazarOrden = vi.fn();
-vi.mock("@/actions/checkout", () => ({
+vi.mock("@/lib/services/ordenes", () => ({
   aprobarOrden: (ordenId: string, paymentId: string) => mockAprobarOrden(ordenId, paymentId),
   rechazarOrden: (ordenId: string, paymentId: string) => mockRechazarOrden(ordenId, paymentId),
 }));

@@ -1,4 +1,4 @@
-import { aprobarOrden, rechazarOrden } from "@/actions/checkout";
+import { aprobarOrden, rechazarOrden } from "@/lib/services/ordenes";
 import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { NextResponse } from "next/server";

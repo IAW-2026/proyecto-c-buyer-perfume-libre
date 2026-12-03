@@ -1,4 +1,4 @@
-import { actualizarEstadoEnvio } from "@/actions/checkout";
+import { actualizarEstadoEnvio } from "@/lib/services/ordenes";
 import { validateApiKey } from "@/lib/api";
 import { NotFoundError } from "@/lib/errors";
 import { NextResponse } from "next/server";

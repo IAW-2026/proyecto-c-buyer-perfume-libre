@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
 import StatusScreenPayment from "@/components/checkout/StatusScreenPayment";
-import { obtenerEstadoOrden } from "@/actions/checkout";
+import { obtenerEstadoOrdenDeUsuario } from "@/lib/services/ordenes";
 import { EstadosOrden } from "@/schema/perfume.schema";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,9 @@ export default async function CheckoutResultadoPage({ searchParams }: Props) {
   // Si no hay ID de pago de Mercado Pago, lo mandamos al carrito
   if (!payment_id || !ordenId) redirect("/carrito");
 
-  const estadoOrden = await obtenerEstadoOrden(ordenId);
-  const estadoValidado = EstadosOrden.parse(estadoOrden?.estado);
+  const estadoOrden = await obtenerEstadoOrdenDeUsuario(ordenId, userId);
+  if (!estadoOrden) redirect("/compras");
+  const estadoValidado = EstadosOrden.parse(estadoOrden.estado);
   const ordenCancelada = estadoValidado === EstadosOrden.enum.CANCELADO;
 
   return (

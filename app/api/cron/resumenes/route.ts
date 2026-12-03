@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generarYGuardarResumenIA } from "@/actions/resumen-ia";
+import { generarYGuardarResumenIA } from "@/lib/services/resumen-ia";
 import { withApiHandler, UnauthorizedError } from "@/lib/errors";
 
 // Umbral de reseñas nuevas necesarias para re-ejecutar el análisis de IA
