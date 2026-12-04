@@ -69,7 +69,7 @@ export async function POST(req: Request) {
 
       await prisma.usuario.upsert({
         where: { id },
-        update: { rol },
+        update: { rol, deletedAt: null },
         create: {
           id,
           rol,
@@ -94,11 +94,31 @@ export async function POST(req: Request) {
     if (eventType === "user.deleted") {
       const { id } = evt.data;
       if (id) {
-        await prisma.usuario
-          .delete({
+        const ordenesCount = await prisma.ordenCompra.count({
+          where: { usuarioId: id },
+        });
+
+        if (ordenesCount > 0) {
+          // Conservar el usuario y direcciones referenciadas por órdenes históricas;
+          // limpiar datos efímeros y aplicar soft delete sobre usuario y direcciones.
+          const ahora = new Date();
+          await prisma.$transaction([
+            prisma.carrito.deleteMany({ where: { usuarioId: id } }),
+            prisma.favorito.deleteMany({ where: { usuarioId: id } }),
+            prisma.direccion.updateMany({
+              where: { usuarioId: id, deletedAt: null },
+              data: { deletedAt: ahora },
+            }),
+            prisma.usuario.updateMany({
+              where: { id },
+              data: { deletedAt: ahora },
+            }),
+          ]);
+        } else {
+          await prisma.usuario.deleteMany({
             where: { id },
-          })
-          .catch(() => null);
+          });
+        }
       }
     }
 

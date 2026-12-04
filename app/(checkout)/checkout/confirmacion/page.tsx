@@ -37,7 +37,9 @@ export default async function ConfirmacionCheckoutPage({
     redirect("/carrito");
   }
 
-  const direccion = await obtenerDireccionPorId(orden.direccionId);
+  const direccion = await obtenerDireccionPorId(orden.direccionId, {
+    incluirEliminadas: true,
+  });
   const idsProductos = orden.items.map((item) => item.productoId);
   const productosInfo = await obtenerDetallesProducto(idsProductos);
   const subtotalProductos = calcularTotalProductos(orden.items);

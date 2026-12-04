@@ -15,7 +15,7 @@ export async function obtenerDireccionesUsuario() {
     }
 
     const direcciones = await prisma.direccion.findMany({
-      where: { usuarioId: userId },
+      where: { usuarioId: userId, deletedAt: null },
       orderBy: { createdAt: "desc" },
     });
 
@@ -26,15 +26,22 @@ export async function obtenerDireccionesUsuario() {
   }
 }
 
-export async function obtenerDireccionPorId(direccionId: string) {
+export async function obtenerDireccionPorId(
+  direccionId: string,
+  opciones?: { incluirEliminadas?: boolean },
+) {
   try {
     const { userId } = await auth();
     if (!userId) {
       throw new Error("Usuario no autenticado");
     }
 
-    const direccion = await prisma.direccion.findUnique({
-      where: { id: direccionId, usuarioId: userId },
+    const direccion = await prisma.direccion.findFirst({
+      where: {
+        id: direccionId,
+        usuarioId: userId,
+        ...(opciones?.incluirEliminadas ? {} : { deletedAt: null }),
+      },
     });
 
     if (!direccion) {
@@ -82,8 +89,9 @@ export async function eliminarDireccion(direccionId: string) {
       throw new Error("Usuario no autenticado");
     }
 
-    await prisma.direccion.deleteMany({
-      where: { id: direccionId, usuarioId: userId },
+    await prisma.direccion.updateMany({
+      where: { id: direccionId, usuarioId: userId, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
 
     revalidatePath("/checkout/envio");
@@ -105,7 +113,7 @@ export async function editarDireccion(
     }
 
     await prisma.direccion.updateMany({
-      where: { id: direccionId, usuarioId: userId },
+      where: { id: direccionId, usuarioId: userId, deletedAt: null },
       data: {
         ...datosDireccion,
       },

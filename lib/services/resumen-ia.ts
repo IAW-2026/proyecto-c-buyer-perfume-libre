@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { generateText, Output } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
@@ -45,7 +46,10 @@ export async function obtenerResenasDelProducto(
  */
 export async function generarYGuardarResumenIA(productoId: string) {
   try {
-    const resenas = await obtenerResenasDelProducto(productoId);
+    const [resenas, totalResenas] = await Promise.all([
+      obtenerResenasDelProducto(productoId),
+      prisma.resenaProducto.count({ where: { productoId } }),
+    ]);
 
     if (!resenas || resenas.length === 0) {
       return null;
@@ -121,13 +125,13 @@ export async function generarYGuardarResumenIA(productoId: string) {
       update: {
         resumenProducto: output.resumenProducto,
         resumenVendedor: output.resumenVendedor,
-        resenasProcesadas: resenas.length,
+        resenasProcesadas: totalResenas,
       },
       create: {
         productoId: productoId,
         resumenProducto: output.resumenProducto,
         resumenVendedor: output.resumenVendedor,
-        resenasProcesadas: resenas.length,
+        resenasProcesadas: totalResenas,
       },
     });
 
@@ -152,16 +156,24 @@ export async function dispararGeneracionResumenBackground(productoId: string) {
 
   productosEnProceso.add(productoId);
 
-  void generarYGuardarResumenIA(productoId)
-    .catch((err) => {
+  const ejecutarTarea = async () => {
+    try {
+      await generarYGuardarResumenIA(productoId);
+    } catch (err) {
       console.error(
         `[IA-Background] Error procesando producto ${productoId}:`,
         err,
       );
-    })
-    .finally(() => {
+    } finally {
       productosEnProceso.delete(productoId);
-    });
+    }
+  };
+
+  try {
+    after(ejecutarTarea);
+  } catch {
+    void ejecutarTarea();
+  }
 }
 
 /**
@@ -170,16 +182,17 @@ export async function dispararGeneracionResumenBackground(productoId: string) {
  */
 export async function obtenerResumenYResenas(productoId: string) {
   try {
-    const [resumenIA, resenasCrudas] = await Promise.all([
+    const [resumenIA, resenasCrudas, totalResenas] = await Promise.all([
       prisma.resumenProductoIA.findUnique({ where: { productoId } }),
       obtenerResenasDelProducto(productoId),
+      prisma.resenaProducto.count({ where: { productoId } }),
     ]);
 
     const procesadas = resumenIA?.resenasProcesadas ?? 0;
-    const nuevas = resenasCrudas.length - procesadas;
+    const nuevas = totalResenas - procesadas;
 
-    if ((!resumenIA && resenasCrudas.length > 0) || nuevas >= 5) {
-      void dispararGeneracionResumenBackground(productoId);
+    if ((!resumenIA && totalResenas > 0) || nuevas >= 5) {
+      await dispararGeneracionResumenBackground(productoId);
     }
 
     return { resumenIA, resenasCrudas };

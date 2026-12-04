@@ -43,9 +43,9 @@ export const iniciarProcesamientoCompra = createAuthAction({
   ) => {
     await asegurarUsuario(userId);
 
-    // Validar que la dirección exista y pertenezca al usuario autenticado (control IDOR)
+    // Validar que la dirección exista, esté activa y pertenezca al usuario autenticado (control IDOR)
     const direccion = await prisma.direccion.findFirst({
-      where: { id: direccionId, usuarioId: userId },
+      where: { id: direccionId, usuarioId: userId, deletedAt: null },
     });
     if (!direccion) {
       throw new NotFoundError("Dirección", direccionId);
