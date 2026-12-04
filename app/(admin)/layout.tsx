@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { requireAdmin, UnauthorizedError } from "@/lib/auth/guards";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminNav from "@/components/admin/AdminNav";
 
@@ -10,9 +10,12 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { sessionClaims } = await auth();
-
-  if (sessionClaims?.metadata?.rol !== "ADMIN") {
+  try {
+    await requireAdmin();
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      redirect("/sign-in");
+    }
     redirect("/");
   }
 

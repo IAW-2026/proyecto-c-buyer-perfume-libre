@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { requireUser, requireAdmin } from "../guards";
+import { requireUser, requireAdmin, verificarEsAdmin } from "../guards";
 import { UnauthorizedError, ForbiddenError } from "@/lib/errors/domain-errors";
 import { RolUsuario } from "@/lib/generated/prisma/enums";
 import { mockUser, mockAdmin, mockUnauthenticated } from "@/tests/helpers/auth-mock";
@@ -63,6 +63,27 @@ describe("lib/auth/guards.ts - Guardias de Autenticación y Autorización (RBAC)
       prismaMock.usuario.findUnique.mockResolvedValue(null);
 
       await expect(requireAdmin()).rejects.toThrow(ForbiddenError);
+    });
+  });
+
+  describe("verificarEsAdmin", () => {
+    it("retorna true por claim o por DB y false para USER", async () => {
+      await expect(
+        verificarEsAdmin("admin_claim", { metadata: { rol: "ADMIN" } }),
+      ).resolves.toBe(true);
+      expect(prismaMock.usuario.findUnique).not.toHaveBeenCalled();
+
+      prismaMock.usuario.findUnique.mockResolvedValueOnce({
+        rol: RolUsuario.ADMIN,
+      });
+      await expect(
+        verificarEsAdmin("admin_db", { metadata: { rol: "USER" } }),
+      ).resolves.toBe(true);
+
+      prismaMock.usuario.findUnique.mockResolvedValueOnce({
+        rol: RolUsuario.USER,
+      });
+      await expect(verificarEsAdmin("user_comun", null)).resolves.toBe(false);
     });
   });
 });
