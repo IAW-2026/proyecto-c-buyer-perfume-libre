@@ -2,6 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
+const isAdminApiRoute = createRouteMatcher(["/api/analytics(.*)"]);
 const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
@@ -25,6 +26,29 @@ export default clerkMiddleware(async (auth, req) => {
       const url = new URL("/", req.url);
       return NextResponse.redirect(url);
     }
+    return;
+  }
+
+  if (isAdminApiRoute(req)) {
+    if (req.headers.has("api_key")) {
+      return;
+    }
+
+    const { userId, sessionClaims } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    }
+
+    if (
+      sessionClaims?.metadata?.rol &&
+      sessionClaims.metadata.rol !== "ADMIN"
+    ) {
+      return NextResponse.json(
+        { error: "Permisos de administrador requeridos" },
+        { status: 403 },
+      );
+    }
+
     return;
   }
 
