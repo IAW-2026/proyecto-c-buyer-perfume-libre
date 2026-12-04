@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { validateCronSecret } from "@/lib/api";
 import { EstadosOrden } from "@/schema/perfume.schema";
 import { withApiHandler, UnauthorizedError } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
 export const GET = withApiHandler(async (request: Request) => {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!validateCronSecret(request)) {
     throw new UnauthorizedError("No autorizado");
   }
 

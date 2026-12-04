@@ -5,12 +5,16 @@ import { redirect } from "next/navigation";
 import { EstadoOrden } from "@/lib/generated/prisma/client";
 import { EstadosOrden } from "@/schema/perfume.schema";
 import { prisma } from "@/lib/prisma";
-import { obtenerSnapshotsProductos } from "@/lib/api";
+import {
+  obtenerCotizacionesEnvio,
+  obtenerSnapshotsProductos,
+} from "@/lib/api";
 import { requireAdmin, requireUser } from "@/lib/auth/guards";
 import { createAuthAction } from "@/lib/errors/safe-action";
 import {
   NotFoundError,
   ConflictError,
+  ValidationError,
 } from "@/lib/errors/domain-errors";
 import { asegurarUsuario } from "@/lib/services/usuario";
 
@@ -25,8 +29,8 @@ export const iniciarProcesamientoCompra = createAuthAction({
     datosEnvio: z.object({
       operador: z.string().min(1, "Operador de envío requerido"),
       tipo_servicio: z.string().min(1, "Tipo de servicio requerido"),
-      precio: z.number().min(0, "El precio de envío no puede ser negativo"),
-      demora_dias: z.number().int().optional().default(3),
+      precio: z.number().min(0, "El precio de envío no puede ser negativo").optional(),
+      demora_dias: z.number().int().optional(),
     }),
     productosIds: z
       .array(z.string().min(1))
@@ -88,12 +92,52 @@ export const iniciarProcesamientoCompra = createAuthAction({
       }
     }
 
+    // Regla de negocio: un único vendedor por orden
+    const vendedoresClerk = new Set(
+      itemsAProcesar
+        .map((item) => mapaSnapshots.get(item.productoId)?.vendedorClerkId)
+        .filter((v): v is string => Boolean(v)),
+    );
+    const vendedoresNombre = new Set(
+      itemsAProcesar
+        .map((item) => mapaSnapshots.get(item.productoId)?.vendedor?.trim())
+        .filter((v): v is string => Boolean(v)),
+    );
+
+    if (vendedoresClerk.size > 1 || vendedoresNombre.size > 1) {
+      throw new ConflictError(
+        "Solo podés comprar productos de un único vendedor por orden",
+      );
+    }
+
+    // Recalcular costo y método de envío exclusivamente en el servidor
+    const opcionesEnvioDisponibles = await obtenerCotizacionesEnvio(
+      direccion.codigoPostal,
+      direccion.calle,
+    );
+    const opcionEnvioValida = opcionesEnvioDisponibles.find(
+      (opcion) =>
+        opcion.operador === datosEnvio.operador &&
+        opcion.tipo_servicio === datosEnvio.tipo_servicio,
+    );
+
+    if (
+      !opcionEnvioValida ||
+      typeof opcionEnvioValida.precio !== "number" ||
+      !Number.isFinite(opcionEnvioValida.precio) ||
+      opcionEnvioValida.precio < 0
+    ) {
+      throw new ValidationError(
+        "El método de envío seleccionado no es válido para la dirección de entrega",
+      );
+    }
+
     const totalProductos = itemsAProcesar.reduce((acc, item) => {
       const snapshot = mapaSnapshots.get(item.productoId)!;
       return acc + snapshot.precioCentavos * item.cantidad;
     }, 0);
 
-    const costoEnvioCentavos = Math.round(datosEnvio.precio * 100);
+    const costoEnvioCentavos = Math.round(opcionEnvioValida.precio * 100);
     const total = totalProductos + costoEnvioCentavos;
 
     // Derivar vendedorId directamente del snapshot validado
@@ -124,9 +168,9 @@ export const iniciarProcesamientoCompra = createAuthAction({
           estado: EstadosOrden.enum.PENDIENTE,
           costoEnvio: costoEnvioCentavos,
           vendedorId: vendedorId,
-          operadorEnvio: datosEnvio.operador,
-          servicioEnvio: datosEnvio.tipo_servicio,
-          demoraDias: datosEnvio.demora_dias ?? 3,
+          operadorEnvio: opcionEnvioValida.operador,
+          servicioEnvio: opcionEnvioValida.tipo_servicio,
+          demoraDias: opcionEnvioValida.demora_dias ?? 3,
           direccionId: direccionId,
           total: total,
           items: {

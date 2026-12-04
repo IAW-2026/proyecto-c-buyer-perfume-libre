@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateCronSecret } from "@/lib/api";
 import { generarYGuardarResumenIA } from "@/lib/services/resumen-ia";
 import { withApiHandler, UnauthorizedError } from "@/lib/errors";
 
@@ -10,11 +11,7 @@ const LIMITE_POR_LOTE = 5;
 const MAX_DURACION_MS = 25_000;
 
 export const GET = withApiHandler(async (request: Request) => {
-  const authHeader = request.headers.get("authorization");
-  if (
-    process.env.NODE_ENV === "production" &&
-    authHeader !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
+  if (!validateCronSecret(request)) {
     throw new UnauthorizedError("No autorizado para ejecutar tareas cron");
   }
 

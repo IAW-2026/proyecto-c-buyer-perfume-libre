@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import {
   Perfume,
   PerfumeCard,
@@ -849,7 +850,29 @@ export function validarTipo<TSchema extends z.ZodTypeAny>(
   return resultado.data;
 }
 
+function compararEnTiempoConstante(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function validateApiKey(request: Request): boolean {
+  const expectedKey = process.env.BUYER_API_KEY;
   const apiKey = request.headers.get("api_key");
-  return apiKey === process.env.BUYER_API_KEY;
+  if (!expectedKey || !apiKey) {
+    return false;
+  }
+  return compararEnTiempoConstante(expectedKey, apiKey);
+}
+
+export function validateCronSecret(request: Request): boolean {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+  if (!cronSecret || !authHeader) {
+    return false;
+  }
+  return compararEnTiempoConstante(`Bearer ${cronSecret}`, authHeader);
 }

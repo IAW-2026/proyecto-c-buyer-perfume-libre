@@ -27,9 +27,13 @@ export async function POST(req: Request) {
     });
   }
 
-  // Obtener el payload crudo
-  const payload = await req.json();
-  const body = JSON.stringify(payload);
+  // Obtener el cuerpo crudo exacto para verificación criptográfica de Svix
+  const body = await req.text();
+  if (!body) {
+    return new Response("Error: Cuerpo de webhook vacío", {
+      status: 400,
+    });
+  }
 
   const wh = new Webhook(SIGNING_SECRET);
   let evt: {

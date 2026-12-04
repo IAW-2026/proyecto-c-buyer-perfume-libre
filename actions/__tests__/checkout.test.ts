@@ -21,11 +21,14 @@ import {
 
 // Mock de funciones de lib/api
 const mockObtenerSnapshotsProductos = vi.fn();
+const mockObtenerCotizacionesEnvio = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
     ...actual,
     obtenerSnapshotsProductos: (ids: string[]) => mockObtenerSnapshotsProductos(ids),
+    obtenerCotizacionesEnvio: (cp: string, calle: string) =>
+      mockObtenerCotizacionesEnvio(cp, calle),
   };
 });
 
@@ -44,6 +47,21 @@ describe("actions/checkout.ts - Flujo de Compra, IDOR y Transaccionalidad", () =
 
   beforeEach(() => {
     mockObtenerSnapshotsProductos.mockReset();
+    mockObtenerCotizacionesEnvio.mockReset();
+    mockObtenerCotizacionesEnvio.mockResolvedValue([
+      {
+        operador: "Andreani",
+        tipo_servicio: "Estandar",
+        precio: 3500,
+        demora_dias: 3,
+      },
+      {
+        operador: "Correo Argentino",
+        tipo_servicio: "Clásico",
+        precio: 3500,
+        demora_dias: 5,
+      },
+    ]);
   });
 
   describe("Seguridad y Control de Acceso (IDOR)", () => {
@@ -152,6 +170,126 @@ describe("actions/checkout.ts - Flujo de Compra, IDOR y Transaccionalidad", () =
       expect(resultado.success).toBe(false);
       expect(resultado.error?.code).toBe("CONFLICT");
       expect(resultado.error?.message).toMatch(/no tiene un precio válido disponible/i);
+      expect(prismaMock.ordenCompra.create).not.toHaveBeenCalled();
+    });
+
+    it("rechaza la orden si contiene productos de distintos vendedores", async () => {
+      mockUser("comprador_123");
+      prismaMock.direccion.findFirst.mockResolvedValue(crearDireccionFixture());
+      prismaMock.carrito.findMany.mockResolvedValue([
+        crearItemCarritoFixture({ productoId: "prod_1", cantidad: 1 }),
+        crearItemCarritoFixture({ productoId: "prod_2", cantidad: 1 }),
+      ]);
+
+      const mapa = new Map();
+      mapa.set(
+        "prod_1",
+        crearSnapshotProductoFixture({
+          id: "prod_1",
+          vendedor: "Carolina Herrera Store",
+          vendedorClerkId: "seller_1",
+          precioCentavos: 14500000,
+        }),
+      );
+      mapa.set(
+        "prod_2",
+        crearSnapshotProductoFixture({
+          id: "prod_2",
+          vendedor: "Versace Boutique",
+          vendedorClerkId: "seller_2",
+          precioCentavos: 9500000,
+        }),
+      );
+      mockObtenerSnapshotsProductos.mockResolvedValue(mapa);
+
+      const resultado = await iniciarProcesamientoCompra({
+        ...inputCheckoutValido,
+        productosIds: ["prod_1", "prod_2"],
+      });
+
+      expect(resultado.success).toBe(false);
+      expect(resultado.error?.code).toBe("CONFLICT");
+      expect(resultado.error?.message).toMatch(/único vendedor/i);
+      expect(prismaMock.ordenCompra.create).not.toHaveBeenCalled();
+    });
+
+    it("ignora el precio de envío enviado por el cliente y recalcula con la cotización del servidor", async () => {
+      const userId = "comprador_manipulador";
+      mockUser(userId);
+
+      prismaMock.direccion.findFirst.mockResolvedValue(
+        crearDireccionFixture({ id: "dir_test_123", usuarioId: userId }),
+      );
+      prismaMock.carrito.findMany.mockResolvedValue([
+        crearItemCarritoFixture({
+          usuarioId: userId,
+          productoId: "prod_sauvage_100",
+          cantidad: 1,
+        }),
+      ]);
+
+      const mapa = new Map();
+      mapa.set(
+        "prod_sauvage_100",
+        crearSnapshotProductoFixture({
+          id: "prod_sauvage_100",
+          precioCentavos: 18500000,
+        }),
+      );
+      mockObtenerSnapshotsProductos.mockResolvedValue(mapa);
+      prismaMock.ordenCompra.create.mockResolvedValue({ id: "orden_segura_1" });
+
+      await expect(
+        iniciarProcesamientoCompra({
+          ...inputCheckoutValido,
+          datosEnvio: {
+            operador: "Correo Argentino",
+            tipo_servicio: "Clásico",
+            precio: 0, // intento de envío gratis desde el cliente
+            demora_dias: 1,
+          },
+        }),
+      ).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(prismaMock.ordenCompra.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            costoEnvio: 350000,
+            demoraDias: 5,
+            total: 18500000 + 350000,
+          }),
+        }),
+      );
+    });
+
+    it("rechaza si el método de envío no existe en las cotizaciones del servidor", async () => {
+      mockUser("comprador_123");
+      prismaMock.direccion.findFirst.mockResolvedValue(crearDireccionFixture());
+      prismaMock.carrito.findMany.mockResolvedValue([
+        crearItemCarritoFixture({ productoId: "prod_sauvage_100", cantidad: 1 }),
+      ]);
+
+      const mapa = new Map();
+      mapa.set(
+        "prod_sauvage_100",
+        crearSnapshotProductoFixture({
+          id: "prod_sauvage_100",
+          precioCentavos: 18500000,
+        }),
+      );
+      mockObtenerSnapshotsProductos.mockResolvedValue(mapa);
+
+      const resultado = await iniciarProcesamientoCompra({
+        ...inputCheckoutValido,
+        datosEnvio: {
+          operador: "EnvioInventado",
+          tipo_servicio: "Gratis",
+          precio: 0,
+        },
+      });
+
+      expect(resultado.success).toBe(false);
+      expect(resultado.error?.code).toBe("VALIDATION_ERROR");
       expect(prismaMock.ordenCompra.create).not.toHaveBeenCalled();
     });
   });
