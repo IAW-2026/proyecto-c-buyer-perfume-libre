@@ -15,12 +15,22 @@ export const metadata = {
 
 export default async function Home({ searchParams }: Props) {
   const params = await searchParams;
-  const suspenseKey = new URLSearchParams(
-    params as Record<string, string>,
-  ).toString();
+  const searchParamsNormalizados = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(params).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    if (Array.isArray(valor)) {
+      for (const item of valor) {
+        searchParamsNormalizados.append(clave, item);
+      }
+    } else if (valor !== undefined) {
+      searchParamsNormalizados.append(clave, valor);
+    }
+  }
+  const suspenseKey = searchParamsNormalizados.toString();
 
   return (
-    <main className="container mx-auto px-4">
+    <div className="container mx-auto px-4">
       <HeroBanner />
 
       <TiendaCatalogoClient>
@@ -28,6 +38,6 @@ export default async function Home({ searchParams }: Props) {
           <ProductGrid searchParams={params} />
         </Suspense>
       </TiendaCatalogoClient>
-    </main>
+    </div>
   );
 }

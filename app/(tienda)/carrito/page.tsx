@@ -19,7 +19,7 @@ export default async function CarritoPage() {
   if (productosCarritoDb.length === 0) {
     return (
       <div className="bg-background">
-        <main className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
+        <div className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
           <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
             <Link href="/" className="hover:text-accent transition-colors">
               Inicio
@@ -35,7 +35,7 @@ export default async function CarritoPage() {
           </div>
 
           <CarritoVacio />
-        </main>
+        </div>
       </div>
     );
   }
@@ -51,7 +51,7 @@ export default async function CarritoPage() {
 
   return (
     <div className="bg-background">
-      <main className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
+      <div className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
         <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <Link href="/" className="hover:text-accent transition-colors">
             Inicio
@@ -67,7 +67,7 @@ export default async function CarritoPage() {
         </div>
 
         <CarritoWrapper productosIniciales={itemsCarrito} />
-      </main>
+      </div>
     </div>
   );
 }

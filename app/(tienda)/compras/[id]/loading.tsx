@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LoadingDetalleCompra() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 md:py-12 max-w-5xl space-y-8">
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-5xl space-y-8">
         {/* Botón Volver */}
         <div className="flex justify-between items-center">
           <Skeleton className="h-4 w-32 bg-secondary/80 rounded-sm" />
@@ -96,7 +96,7 @@ export default function LoadingDetalleCompra() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

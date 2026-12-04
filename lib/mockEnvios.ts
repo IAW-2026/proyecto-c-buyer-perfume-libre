@@ -6,8 +6,6 @@ export interface OpcionEnvio {
 }
 
 export async function obtenerCotizacionesEnvioMock(): Promise<OpcionEnvio[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   return [
     {
       operador: "Correo Argentino",

@@ -87,7 +87,7 @@ export default async function ProductoDetalle({
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
+      <div className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
         <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <Link href="/" className="hover:text-accent transition-colors">
             Inicio
@@ -109,7 +109,7 @@ export default async function ProductoDetalle({
         <Suspense fallback={<SeccionResenasSkeleton />}>
           <SeccionResenas productoId={producto.id} />
         </Suspense>
-      </main>
+      </div>
     </div>
   );
 }

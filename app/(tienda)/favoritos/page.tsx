@@ -18,7 +18,7 @@ export default async function FavoritosPage() {
 
   return (
     <div className="bg-background">
-      <main className="container mx-auto max-w-5xl px-4 py-8 md:py-12">
+      <div className="container mx-auto max-w-5xl px-4 py-8 md:py-12">
         <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <Link href="/" className="hover:text-accent transition-colors">
             Inicio
@@ -37,7 +37,7 @@ export default async function FavoritosPage() {
         </div>
 
         <ListaFavoritos favoritosIniciales={perfumesFavoritos} />
-      </main>
+      </div>
     </div>
   );
 }

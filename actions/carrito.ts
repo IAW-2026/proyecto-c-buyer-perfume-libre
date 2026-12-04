@@ -15,6 +15,24 @@ export const agregarAlCarrito = createAuthAction({
   handler: async ({ productoId, cantidad }, { userId }) => {
     await asegurarUsuario(userId);
 
+    const existente = await prisma.carrito.findUnique({
+      where: {
+        usuarioId_productoId: {
+          usuarioId: userId,
+          productoId: productoId,
+        },
+      },
+    });
+
+    if (existente && !(cantidad && cantidad > 1)) {
+      return {
+        id: existente.id,
+        productoId: existente.productoId,
+        cantidad: existente.cantidad,
+        yaEnCarrito: true,
+      };
+    }
+
     const item = await prisma.carrito.upsert({
       where: {
         usuarioId_productoId: {
@@ -33,7 +51,12 @@ export const agregarAlCarrito = createAuthAction({
     });
 
     revalidatePath("/carrito");
-    return { id: item.id, productoId: item.productoId, cantidad: item.cantidad };
+    return {
+      id: item.id,
+      productoId: item.productoId,
+      cantidad: item.cantidad,
+      yaEnCarrito: false,
+    };
   },
 });
 

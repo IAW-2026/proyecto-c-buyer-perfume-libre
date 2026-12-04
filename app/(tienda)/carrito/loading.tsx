@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LoadingCarrito() {
   return (
     <div className="bg-background min-h-screen">
-      <main className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
+      <div className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
         {/* Skeleton de nav */}
         <Skeleton className="mb-6 h-3 w-32 bg-secondary/80 rounded-sm" />
 
@@ -23,7 +23,7 @@ export default function LoadingCarrito() {
           {/* Resumen de compra */}
           <SkeletonResumenCompra />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

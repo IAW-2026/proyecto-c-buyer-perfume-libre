@@ -275,16 +275,12 @@ async function enriquecerConCalificacionesDb(
 }
 
 async function obtenerDetallePerfumeMock(id: string): Promise<Perfume> {
-  {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    const perfume = mockPerfumes.find((p) => p.id === id);
-    if (!perfume) {
-      throw new Error("Perfume no encontrado");
-    }
-
-    return validarTipo(perfume, PerfumeSchema);
+  const perfume = mockPerfumes.find((p) => p.id === id);
+  if (!perfume) {
+    throw new Error("Perfume no encontrado");
   }
+
+  return validarTipo(perfume, PerfumeSchema);
 }
 
 async function obtenerDetallePerfumeReal(id: string): Promise<Perfume> {
@@ -359,8 +355,6 @@ export async function obtenerProductosFavoritos(
 async function obtenerProductosFavoritosMock(
   ids: string[],
 ): Promise<PerfumeFavorito[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -425,8 +419,6 @@ export async function obtenerProductosCarrito(
 async function obtenerProductosCarritoMock(
   ids: string[],
 ): Promise<PerfumeCarrito[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -533,8 +525,6 @@ async function obtenerDetallesProductoReal(ids: string[]): Promise<Perfume[]> {
 }
 
 async function obtenerDetallesProductoMock(ids: string[]): Promise<Perfume[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -753,7 +743,6 @@ async function generarOrdenEnvioReal(
 }
 
 async function generarOrdenEnvioMock() {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
   return `TRK_MOCK_${Math.floor(Math.random() * 10000)}`;
 }
 
