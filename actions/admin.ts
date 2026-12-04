@@ -44,6 +44,11 @@ export async function obtenerAdminPageData() {
 async function calcularGanancias() {
   try {
     const totalGanancia = await prisma.ordenCompra.aggregate({
+      where: {
+        estado: {
+          notIn: EstadosOrdenInactivas,
+        },
+      },
       _sum: { total: true },
     });
 
@@ -89,10 +94,6 @@ async function obtenerTotalUsuariosActivos() {
 // donde se pueda elegir el rango de meses a mostrar en el gráfico
 async function obtenerGraficoVentas(x: number = 6) {
   try {
-    const fechaHaceXmeses = new Date();
-    fechaHaceXmeses.setDate(1);
-    fechaHaceXmeses.setMonth(fechaHaceXmeses.getMonth() - x);
-
     const meses = [
       "Ene",
       "Feb",
@@ -108,33 +109,49 @@ async function obtenerGraficoVentas(x: number = 6) {
       "Dic",
     ];
 
+    const ahora = new Date();
+    const fechaInicio = new Date(
+      ahora.getFullYear(),
+      ahora.getMonth() - (x - 1),
+      1,
+      0,
+      0,
+      0,
+      0,
+    );
+
     const ultimasOrdenes = await prisma.ordenCompra.findMany({
       where: {
-        createdAt: { gte: fechaHaceXmeses },
+        createdAt: { gte: fechaInicio },
         estado: { notIn: EstadosOrdenInactivas },
       },
       select: { createdAt: true, total: true },
     });
 
     const resultados = Array.from({ length: x }).map((_, i) => {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() - (x - 1 - i));
+      const d = new Date(
+        ahora.getFullYear(),
+        ahora.getMonth() - (x - 1 - i),
+        1,
+      );
       return {
+        key: `${d.getFullYear()}-${d.getMonth()}`,
         mes: meses[d.getMonth()],
         ventas: 0,
       };
     });
 
+    const indicePorClave = new Map(resultados.map((r) => [r.key, r]));
+
     ultimasOrdenes.forEach((orden) => {
-      const mesNombre = meses[orden.createdAt.getMonth()];
-      const puntoEncontrado = resultados.find((r) => r.mes === mesNombre);
+      const clave = `${orden.createdAt.getFullYear()}-${orden.createdAt.getMonth()}`;
+      const puntoEncontrado = indicePorClave.get(clave);
       if (puntoEncontrado) {
         puntoEncontrado.ventas += orden.total * comision || 0;
       }
     });
 
-    return resultados;
+    return resultados.map(({ mes, ventas }) => ({ mes, ventas }));
   } catch {
     throw new Error("No se pudo obtener los datos para el gráfico de ventas");
   }
@@ -160,8 +177,12 @@ function construirWhereOrdenes(filtros?: {
     };
   }
 
-  if (filtros?.estado && filtros.estado !== "todos") {
-    whereClause.estado = filtros.estado as EstadoOrden;
+  if (filtros?.estado) {
+    const estadoNormalizado = filtros.estado.trim().toUpperCase();
+    const parsedEstado = EstadosOrden.safeParse(estadoNormalizado);
+    if (parsedEstado.success) {
+      whereClause.estado = parsedEstado.data as EstadoOrden;
+    }
   }
 
   return whereClause;

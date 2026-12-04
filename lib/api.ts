@@ -27,6 +27,7 @@ import { sellerClient } from "@/lib/integrations/seller-client";
 import { shippingClient } from "@/lib/integrations/shipping-client";
 import { feedbackClient } from "@/lib/integrations/feedback-client";
 import { prisma } from "@/lib/prisma";
+import { pesosACentavos } from "@/lib/money";
 
 // TODO: Refactorizar este archivo
 
@@ -80,7 +81,7 @@ async function obtenerCatalogoReal(
     let itemsMapeados: PerfumeCard[] = (data.items || []).map((prod) => ({
       id: String(prod.producto_id),
       nombre: prod.titulo,
-      precio: Math.round(Number(prod.precio)) * 100,
+      precio: pesosACentavos(prod.precio) || 0,
       imagenUrl: prod.imagen || "/placeholder-perfume.jpg",
       marca: prod.titulo.split(" ")[0] || "Marca Desconocida",
       tamaño: 100,
@@ -323,7 +324,7 @@ async function obtenerDetallePerfumeReal(id: string): Promise<Perfume> {
       nombre: dataProducto.titulo,
       marca: dataProducto.titulo.split(" ")[0] || "Marca Desconocida",
       tamaño: 100,
-      precio: Math.round(Number(dataProducto.precio) * 100) || 0,
+      precio: pesosACentavos(dataProducto.precio) || 0,
       imagenesUrl: [dataProducto.imagen || "/placeholder-perfume.jpg"],
       descripcion: dataProducto.descripcion || "Sin descripción disponible.",
       calificacionProducto: calificacionProducto,
@@ -392,7 +393,7 @@ async function obtenerProductosFavoritosReal(
           id: String(item.producto_id),
           nombre: item.titulo,
           marca: item.titulo.split(" ")[0] || "Marca Premium",
-          precio: Math.round(Number(item.precio)) * 100 || 0,
+          precio: pesosACentavos(item.precio) || 0,
           imagenesUrl: [item.imagen || "/placeholder-perfume.jpg"],
         };
       })
@@ -459,7 +460,7 @@ async function obtenerProductosCarritoReal(
           nombre: item.titulo,
           vendedor: String(vendedor.nombre || "N/A"),
           marca: item.titulo.split(" ")[0] || "Marca Premium",
-          precio: Math.round(Number(item.precio)) * 100 || 0,
+          precio: pesosACentavos(item.precio) || 0,
           imagenesUrl: [item.imagen || "/placeholder-perfume.jpg"],
         };
       })
@@ -625,7 +626,7 @@ export async function obtenerSnapshotsProductos(
         if (!data?.producto) return null;
         const prod = data.producto;
         const vend = data.vendedor;
-        const precioCentavos = Math.round(Number(prod.precio) * 100);
+        const precioCentavos = pesosACentavos(prod.precio);
 
         if (isNaN(precioCentavos) || precioCentavos <= 0) {
           console.warn(`Producto ${id} devuelto por Seller sin precio válido.`);
