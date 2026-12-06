@@ -12,7 +12,7 @@ import {
 } from "@/lib/errors/domain-errors";
 import { requireUser } from "@/lib/auth/guards";
 import { revalidatePath } from "next/cache";
-import { dispararGeneracionResumenBackground } from "./resumen-ia";
+import { dispararGeneracionResumenBackground } from "@/lib/services/resumen-ia";
 
 const UMBRAL_ACTUALIZACION_RESUMEN = 5;
 

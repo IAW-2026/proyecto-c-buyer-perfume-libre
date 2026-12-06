@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import crypto from "crypto";
 import { validarFirmaMercadoPago, POST } from "../mercadopago/route";
 
-// Mock de Server Actions invocadas por el webhook
+// Mock de servicios de órdenes invocados por el webhook
 const mockAprobarOrden = vi.fn();
 const mockRechazarOrden = vi.fn();
-vi.mock("@/actions/checkout", () => ({
+vi.mock("@/lib/services/ordenes", () => ({
   aprobarOrden: (ordenId: string, paymentId: string) => mockAprobarOrden(ordenId, paymentId),
   rechazarOrden: (ordenId: string, paymentId: string) => mockRechazarOrden(ordenId, paymentId),
 }));
@@ -39,6 +39,7 @@ describe("app/api/webhooks/mercadopago/route.ts - Seguridad HMAC y Procesamiento
     mockRechazarOrden.mockReset();
     mockPaymentGet.mockReset();
     process.env.MP_WEBHOOK_SECRET = secretPrueba;
+    process.env.MP_ACCESS_TOKEN = "test_mp_access_token_2026";
   });
 
   describe("validarFirmaMercadoPago", () => {
@@ -116,6 +117,21 @@ describe("app/api/webhooks/mercadopago/route.ts - Seguridad HMAC y Procesamiento
       });
 
       expect(res.valida).toBe(false);
+    });
+
+    it("rechaza firmas válidas con timestamp expirado (protección contra replay)", () => {
+      const tsExpirado = Math.floor((Date.now() - 20 * 60 * 1000) / 1000).toString();
+      const xSignature = generarFirmaValida(dataId, xRequestId, tsExpirado, secretPrueba);
+
+      const res = validarFirmaMercadoPago({
+        xSignature,
+        xRequestId,
+        dataId,
+        secret: secretPrueba,
+      });
+
+      expect(res.valida).toBe(false);
+      expect(res.razon).toMatch(/expirado/i);
     });
   });
 

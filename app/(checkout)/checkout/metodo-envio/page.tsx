@@ -43,7 +43,7 @@ export default async function MetodoEnvioPage({ searchParams }: Props) {
   );
 
   return (
-    <main className="container mx-auto px-4 py-8 md:px-8 max-w-6xl animate-in fade-in duration-300">
+    <div className="container mx-auto px-4 py-8 md:px-8 max-w-6xl animate-in fade-in duration-300">
       <div className="flex flex-col lg:grid lg:grid-cols-3 gap-6 sm:gap-8 items-start">
         <div className="lg:col-span-1 lg:col-start-3 space-y-4 sm:space-y-6 order-1 lg:order-2 w-full">
           <DireccionSeleccionadaCard {...direccion} />
@@ -71,7 +71,7 @@ export default async function MetodoEnvioPage({ searchParams }: Props) {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

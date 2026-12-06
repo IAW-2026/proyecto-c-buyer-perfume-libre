@@ -1,5 +1,4 @@
-"use server";
-
+import { after } from "next/server";
 import { generateText, Output } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
@@ -43,18 +42,19 @@ export async function obtenerResenasDelProducto(
 
 /**
  * Genera el resumen con Groq LLM y lo persiste en la base de datos.
- * Esta función está pensada para ser llamada de forma asíncrona o desde el Cron Job,
- * NUNCA de forma síncrona dentro del render de un Server Component.
+ * Uso exclusivo de capa servidor (Cron Jobs y procesos en background).
  */
 export async function generarYGuardarResumenIA(productoId: string) {
   try {
-    const resenas = await obtenerResenasDelProducto(productoId);
+    const [resenas, totalResenas] = await Promise.all([
+      obtenerResenasDelProducto(productoId),
+      prisma.resenaProducto.count({ where: { productoId } }),
+    ]);
 
     if (!resenas || resenas.length === 0) {
       return null;
     }
 
-    // Opcionalmente buscar reseñas de vendedores asociadas a este producto
     const resenasVendedor = await prisma.resenaVendedor.findMany({
       where: {
         ordenCompra: {
@@ -70,10 +70,16 @@ export async function generarYGuardarResumenIA(productoId: string) {
       .map((r) => `[Rating: ${r.rating}/5] - ${r.comentario}`)
       .join("\n");
 
-    const textoVendedor = resenasVendedor.length > 0
-      ? `\nReseñas de atención/envío:\n` +
-        resenasVendedor.map((v) => `[Rating: ${v.puntuacion}/5] - ${v.comentario || "Sin comentario"}`).join("\n")
-      : "";
+    const textoVendedor =
+      resenasVendedor.length > 0
+        ? `\nReseñas de atención/envío:\n` +
+          resenasVendedor
+            .map(
+              (v) =>
+                `[Rating: ${v.puntuacion}/5] - ${v.comentario || "Sin comentario"}`,
+            )
+            .join("\n")
+        : "";
 
     const prompt = `
       Sos un analista experto en e-commerce. Analiza las siguientes reseñas de un perfume vendido en un marketplace C2C.
@@ -89,9 +95,10 @@ export async function generarYGuardarResumenIA(productoId: string) {
       ${textoVendedor}
     `;
 
-    // Si no hay API key de Groq configurada, omitir llamada para no romper entornos locales
     if (!process.env.GROQ_API_KEY) {
-      console.warn(`[IA] GROQ_API_KEY no configurada. Omitiendo generación de resumen para ${productoId}.`);
+      console.warn(
+        `[IA] GROQ_API_KEY no configurada. Omitiendo generación de resumen para ${productoId}.`,
+      );
       return null;
     }
 
@@ -118,19 +125,22 @@ export async function generarYGuardarResumenIA(productoId: string) {
       update: {
         resumenProducto: output.resumenProducto,
         resumenVendedor: output.resumenVendedor,
-        resenasProcesadas: resenas.length,
+        resenasProcesadas: totalResenas,
       },
       create: {
         productoId: productoId,
         resumenProducto: output.resumenProducto,
         resumenVendedor: output.resumenVendedor,
-        resenasProcesadas: resenas.length,
+        resenasProcesadas: totalResenas,
       },
     });
 
     return resumenGuardado;
   } catch (error) {
-    console.error(`[IA] Error al generar o guardar el resumen para ${productoId}:`, error);
+    console.error(
+      `[IA] Error al generar o guardar el resumen para ${productoId}:`,
+      error,
+    );
     return null;
   }
 }
@@ -146,38 +156,43 @@ export async function dispararGeneracionResumenBackground(productoId: string) {
 
   productosEnProceso.add(productoId);
 
-  // Ejecución desacoplada (fire-and-forget)
-  void generarYGuardarResumenIA(productoId)
-    .catch((err) => {
+  const ejecutarTarea = async () => {
+    try {
+      await generarYGuardarResumenIA(productoId);
+    } catch (err) {
       console.error(
         `[IA-Background] Error procesando producto ${productoId}:`,
         err,
       );
-    })
-    .finally(() => {
+    } finally {
       productosEnProceso.delete(productoId);
-    });
+    }
+  };
+
+  try {
+    after(ejecutarTarea);
+  } catch {
+    void ejecutarTarea();
+  }
 }
 
 /**
- * Consulta de solo lectura para el render de la página de producto.
+ * Consulta de solo lectura para el render del Server Component de producto.
  * Responde en pocos milisegundos sin bloquear el SSR con llamadas a Groq.
- * Si detecta que no hay resumen y existen reseñas, dispara la generación en background.
  */
 export async function obtenerResumenYResenas(productoId: string) {
   try {
-    const [resumenIA, resenasCrudas] = await Promise.all([
+    const [resumenIA, resenasCrudas, totalResenas] = await Promise.all([
       prisma.resumenProductoIA.findUnique({ where: { productoId } }),
       obtenerResenasDelProducto(productoId),
+      prisma.resenaProducto.count({ where: { productoId } }),
     ]);
 
-    // Si hay reseñas pero no hay resumen todavía, o si se superó el umbral de 5 reseñas nuevas,
-    // se dispara la generación en background sin demorar este render.
     const procesadas = resumenIA?.resenasProcesadas ?? 0;
-    const nuevas = resenasCrudas.length - procesadas;
+    const nuevas = totalResenas - procesadas;
 
-    if ((!resumenIA && resenasCrudas.length > 0) || nuevas >= 5) {
-      void dispararGeneracionResumenBackground(productoId);
+    if ((!resumenIA && totalResenas > 0) || nuevas >= 5) {
+      await dispararGeneracionResumenBackground(productoId);
     }
 
     return { resumenIA, resenasCrudas };

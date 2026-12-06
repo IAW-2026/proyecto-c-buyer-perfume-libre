@@ -2,7 +2,7 @@ import {
   aprobarOrden,
   rechazarOrden,
   verificarOrdenParaPago,
-} from "@/actions/checkout";
+} from "@/lib/services/ordenes";
 import { obtenerAccessTokenVendedor } from "@/lib/api";
 import { centavosAPesos } from "@/lib/utils";
 import { auth } from "@clerk/nextjs/server";

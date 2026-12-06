@@ -11,6 +11,7 @@ describe("lib/http-client.ts - Cliente HTTP Resiliente", () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 

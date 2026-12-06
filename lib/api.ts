@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import {
   Perfume,
   PerfumeCard,
@@ -26,6 +27,7 @@ import { sellerClient } from "@/lib/integrations/seller-client";
 import { shippingClient } from "@/lib/integrations/shipping-client";
 import { feedbackClient } from "@/lib/integrations/feedback-client";
 import { prisma } from "@/lib/prisma";
+import { pesosACentavos } from "@/lib/money";
 
 // TODO: Refactorizar este archivo
 
@@ -79,7 +81,7 @@ async function obtenerCatalogoReal(
     let itemsMapeados: PerfumeCard[] = (data.items || []).map((prod) => ({
       id: String(prod.producto_id),
       nombre: prod.titulo,
-      precio: Math.round(Number(prod.precio)) * 100,
+      precio: pesosACentavos(prod.precio) || 0,
       imagenUrl: prod.imagen || "/placeholder-perfume.jpg",
       marca: prod.titulo.split(" ")[0] || "Marca Desconocida",
       tamaño: 100,
@@ -273,16 +275,12 @@ async function enriquecerConCalificacionesDb(
 }
 
 async function obtenerDetallePerfumeMock(id: string): Promise<Perfume> {
-  {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    const perfume = mockPerfumes.find((p) => p.id === id);
-    if (!perfume) {
-      throw new Error("Perfume no encontrado");
-    }
-
-    return validarTipo(perfume, PerfumeSchema);
+  const perfume = mockPerfumes.find((p) => p.id === id);
+  if (!perfume) {
+    throw new Error("Perfume no encontrado");
   }
+
+  return validarTipo(perfume, PerfumeSchema);
 }
 
 async function obtenerDetallePerfumeReal(id: string): Promise<Perfume> {
@@ -322,7 +320,7 @@ async function obtenerDetallePerfumeReal(id: string): Promise<Perfume> {
       nombre: dataProducto.titulo,
       marca: dataProducto.titulo.split(" ")[0] || "Marca Desconocida",
       tamaño: 100,
-      precio: Math.round(Number(dataProducto.precio) * 100) || 0,
+      precio: pesosACentavos(dataProducto.precio) || 0,
       imagenesUrl: [dataProducto.imagen || "/placeholder-perfume.jpg"],
       descripcion: dataProducto.descripcion || "Sin descripción disponible.",
       calificacionProducto: calificacionProducto,
@@ -357,8 +355,6 @@ export async function obtenerProductosFavoritos(
 async function obtenerProductosFavoritosMock(
   ids: string[],
 ): Promise<PerfumeFavorito[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -391,7 +387,7 @@ async function obtenerProductosFavoritosReal(
           id: String(item.producto_id),
           nombre: item.titulo,
           marca: item.titulo.split(" ")[0] || "Marca Premium",
-          precio: Math.round(Number(item.precio)) * 100 || 0,
+          precio: pesosACentavos(item.precio) || 0,
           imagenesUrl: [item.imagen || "/placeholder-perfume.jpg"],
         };
       })
@@ -423,8 +419,6 @@ export async function obtenerProductosCarrito(
 async function obtenerProductosCarritoMock(
   ids: string[],
 ): Promise<PerfumeCarrito[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -458,7 +452,7 @@ async function obtenerProductosCarritoReal(
           nombre: item.titulo,
           vendedor: String(vendedor.nombre || "N/A"),
           marca: item.titulo.split(" ")[0] || "Marca Premium",
-          precio: Math.round(Number(item.precio)) * 100 || 0,
+          precio: pesosACentavos(item.precio) || 0,
           imagenesUrl: [item.imagen || "/placeholder-perfume.jpg"],
         };
       })
@@ -531,8 +525,6 @@ async function obtenerDetallesProductoReal(ids: string[]): Promise<Perfume[]> {
 }
 
 async function obtenerDetallesProductoMock(ids: string[]): Promise<Perfume[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   const perfumesFiltrados = mockPerfumes.filter((perfume) =>
     ids.includes(perfume.id),
   );
@@ -624,7 +616,7 @@ export async function obtenerSnapshotsProductos(
         if (!data?.producto) return null;
         const prod = data.producto;
         const vend = data.vendedor;
-        const precioCentavos = Math.round(Number(prod.precio) * 100);
+        const precioCentavos = pesosACentavos(prod.precio);
 
         if (isNaN(precioCentavos) || precioCentavos <= 0) {
           console.warn(`Producto ${id} devuelto por Seller sin precio válido.`);
@@ -751,7 +743,6 @@ async function generarOrdenEnvioReal(
 }
 
 async function generarOrdenEnvioMock() {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
   return `TRK_MOCK_${Math.floor(Math.random() * 10000)}`;
 }
 
@@ -849,7 +840,29 @@ export function validarTipo<TSchema extends z.ZodTypeAny>(
   return resultado.data;
 }
 
+function compararEnTiempoConstante(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function validateApiKey(request: Request): boolean {
+  const expectedKey = process.env.BUYER_API_KEY;
   const apiKey = request.headers.get("api_key");
-  return apiKey === process.env.BUYER_API_KEY;
+  if (!expectedKey || !apiKey) {
+    return false;
+  }
+  return compararEnTiempoConstante(expectedKey, apiKey);
+}
+
+export function validateCronSecret(request: Request): boolean {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+  if (!cronSecret || !authHeader) {
+    return false;
+  }
+  return compararEnTiempoConstante(`Bearer ${cronSecret}`, authHeader);
 }

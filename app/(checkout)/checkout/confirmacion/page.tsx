@@ -37,9 +37,16 @@ export default async function ConfirmacionCheckoutPage({
     redirect("/carrito");
   }
 
-  const direccion = await obtenerDireccionPorId(orden.direccionId);
-  const idsProductos = orden.items.map((item) => item.productoId);
-  const productosInfo = await obtenerDetallesProducto(idsProductos);
+  const direccion = await obtenerDireccionPorId(orden.direccionId, {
+    incluirEliminadas: true,
+  });
+  const idsSinSnapshot = orden.items
+    .filter((item) => !item.nombre || !item.imagenUrl)
+    .map((item) => item.productoId);
+  const productosInfo =
+    idsSinSnapshot.length > 0
+      ? await obtenerDetallesProducto(idsSinSnapshot)
+      : [];
   const subtotalProductos = calcularTotalProductos(orden.items);
 
   return (

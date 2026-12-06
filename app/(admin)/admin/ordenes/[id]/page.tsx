@@ -43,9 +43,13 @@ export default async function AdminDetalleOrdenPage({
 
   const usuario = await obtenerDatosUsuario(orden.usuarioId);
 
-  const detallesPerfumes = await obtenerDetallesProductos(
-    orden.items.map((item) => item.productoId),
-  );
+  const idsSinSnapshot = orden.items
+    .filter((item) => !item.nombre || !item.imagenUrl || !item.vendedor)
+    .map((item) => item.productoId);
+  const detallesPerfumes =
+    idsSinSnapshot.length > 0
+      ? await obtenerDetallesProductos(idsSinSnapshot)
+      : [];
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
@@ -115,60 +119,62 @@ export default async function AdminDetalleOrdenPage({
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 divide-y divide-border/40">
-              {orden.items.map((item) => (
-                <div key={item.id} className="flex gap-5 p-5 items-center">
-                  <div className="relative w-14 shrink-0 aspect-3/4 bg-secondary rounded-sm border border-border/40 overflow-hidden flex items-center justify-center">
-                    <Image
-                      src={
-                        detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.imagen || "/placeholder-image.png"
-                      }
-                      alt={
-                        detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.nombre || "Producto del catalogo"
-                      }
-                      width={56}
-                      height={75}
-                      className="h-full w-full object-cover mix-blend-multiply"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left">
-                    <div>
-                      <h4 className="font-serif text-[17px] font-normal text-foreground leading-tight">
-                        {detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.nombre || "Producto de Catálogo"}
-                      </h4>
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-1">
-                        Vendedor:{" "}
-                        <span className="font-semibold text-accent underline underline-offset-2">
-                          {detallesPerfumes.find(
-                            (perfume) => perfume.id === item.productoId,
-                          )?.vendedor || "No proporcionado"}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Cantidad:{" "}
-                        <span className="font-medium text-foreground">
-                          {item.cantidad}
-                        </span>
-                      </p>
+              {orden.items.map((item) => {
+                const fallback = detallesPerfumes.find(
+                  (perfume) => perfume.id === item.productoId,
+                );
+                const imagenUrl =
+                  item.imagenUrl ||
+                  fallback?.imagen ||
+                  "/placeholder-image.png";
+                const nombreProducto =
+                  item.nombre || fallback?.nombre || "Producto de Catálogo";
+                const nombreVendedor =
+                  item.vendedor || fallback?.vendedor || "No proporcionado";
+
+                return (
+                  <div key={item.id} className="flex gap-5 p-5 items-center">
+                    <div className="relative w-14 shrink-0 aspect-3/4 bg-secondary rounded-sm border border-border/40 overflow-hidden flex items-center justify-center">
+                      <Image
+                        src={imagenUrl}
+                        alt={nombreProducto}
+                        width={56}
+                        height={75}
+                        className="h-full w-full object-cover mix-blend-multiply"
+                      />
                     </div>
-                    <div className="text-left sm:text-right shrink-0">
-                      <p className="text-[15px] font-semibold text-foreground tracking-tight">
-                        {formatearPrecio(item.precio * item.cantidad)}
-                      </p>
-                      {item.cantidad > 1 && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {formatearPrecio(item.precio)} c/u
+                    <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left">
+                      <div>
+                        <h4 className="font-serif text-[17px] font-normal text-foreground leading-tight">
+                          {nombreProducto}
+                        </h4>
+                        <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-1">
+                          Vendedor:{" "}
+                          <span className="font-semibold text-accent underline underline-offset-2">
+                            {nombreVendedor}
+                          </span>
                         </p>
-                      )}
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Cantidad:{" "}
+                          <span className="font-medium text-foreground">
+                            {item.cantidad}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="text-left sm:text-right shrink-0">
+                        <p className="text-[15px] font-semibold text-foreground tracking-tight">
+                          {formatearPrecio(item.precio * item.cantidad)}
+                        </p>
+                        {item.cantidad > 1 && (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatearPrecio(item.precio)} c/u
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         </div>

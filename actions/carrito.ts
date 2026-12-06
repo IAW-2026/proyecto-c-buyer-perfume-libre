@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { createAuthAction } from "@/lib/errors/safe-action";
 import { NotFoundError, ForbiddenError } from "@/lib/errors/domain-errors";
-import { asegurarUsuario } from "./usuario";
+import { asegurarUsuario } from "@/lib/services/usuario";
 
 export const agregarAlCarrito = createAuthAction({
   schema: z.object({
@@ -14,6 +14,24 @@ export const agregarAlCarrito = createAuthAction({
   }),
   handler: async ({ productoId, cantidad }, { userId }) => {
     await asegurarUsuario(userId);
+
+    const existente = await prisma.carrito.findUnique({
+      where: {
+        usuarioId_productoId: {
+          usuarioId: userId,
+          productoId: productoId,
+        },
+      },
+    });
+
+    if (existente && !(cantidad && cantidad > 1)) {
+      return {
+        id: existente.id,
+        productoId: existente.productoId,
+        cantidad: existente.cantidad,
+        yaEnCarrito: true,
+      };
+    }
 
     const item = await prisma.carrito.upsert({
       where: {
@@ -33,7 +51,12 @@ export const agregarAlCarrito = createAuthAction({
     });
 
     revalidatePath("/carrito");
-    return { id: item.id, productoId: item.productoId, cantidad: item.cantidad };
+    return {
+      id: item.id,
+      productoId: item.productoId,
+      cantidad: item.cantidad,
+      yaEnCarrito: false,
+    };
   },
 });
 

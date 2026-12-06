@@ -33,7 +33,7 @@ export default async function PagoRealPage({
   const subtotalProductos = orden.total - orden.costoEnvio;
 
   return (
-    <main className="w-full bg-secondary/20 min-h-screen py-10 md:py-16">
+    <div className="w-full bg-secondary/20 min-h-screen py-10 md:py-16">
       <div className="container mx-auto px-4 max-w-5xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           {/* COLUMNA IZQUIERDA: Formulario de Pago */}
@@ -106,6 +106,6 @@ export default async function PagoRealPage({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

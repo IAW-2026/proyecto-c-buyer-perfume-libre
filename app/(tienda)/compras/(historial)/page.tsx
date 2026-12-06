@@ -17,7 +17,7 @@ export default async function MisComprasPage() {
 
   return (
     <div className="w-full bg-background flex flex-col flex-1">
-      <main className="container mx-auto px-4 py-8 md:py-12 max-w-5xl flex flex-col flex-1">
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-5xl flex flex-col flex-1">
         <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground shrink-0">
           <Link href="/" className="hover:text-accent transition-colors">
             Inicio
@@ -33,7 +33,7 @@ export default async function MisComprasPage() {
             <EstadoVacioCompras />
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LoadingProducto() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
+      <div className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
         {/* Skeleton de nav*/}
         <Skeleton className="mb-6 h-3 w-48 bg-secondary/80 rounded-sm" />
 
@@ -57,7 +57,7 @@ export default function LoadingProducto() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

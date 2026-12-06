@@ -1,15 +1,11 @@
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 
-// earlyAccess: true en que parte va?
-// The `earlyAccess` option is typically used in the Prisma configuration to enable early access features.
-//
-
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "npx tsx prisma/seed.ts",
+    seed: "npx tsx prisma/seeds/index.ts",
   },
   datasource: {
     url: env("DATABASE_URL"),

@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LoadingFavoritos() {
   return (
     <div className="bg-background min-h-screen">
-      <main className="container mx-auto max-w-5xl px-4 py-8 md:py-12">
+      <div className="container mx-auto max-w-5xl px-4 py-8 md:py-12">
         {/* Skeleton de nav */}
         <Skeleton className="mb-6 h-3 w-32 bg-secondary/80 rounded-sm" />
 
@@ -19,7 +19,7 @@ export default function LoadingFavoritos() {
             <SkeletonCardFavorito key={index} />
           ))}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

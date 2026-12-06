@@ -111,9 +111,17 @@ describe("actions/admin.ts - Seguridad RBAC y Operaciones de Administración", (
       // Mock de cantidad de usuarios activos
       prismaMock.usuario.count.mockResolvedValue(15);
 
-      // Mock de gráfico de ventas
+      const ahora = new Date();
+      const anioPasadoMismoMes = new Date(
+        ahora.getFullYear() - 1,
+        ahora.getMonth(),
+        10,
+      );
+
+      // Mock de gráfico de ventas: incluye una orden de hace 1 año que NO debe sumarse al mes actual
       prismaMock.ordenCompra.findMany.mockResolvedValue([
-        { createdAt: new Date(), total: 500000 },
+        { createdAt: ahora, total: 500000 },
+        { createdAt: anioPasadoMismoMes, total: 900000 },
       ]);
 
       const data = await obtenerAdminPageData();
@@ -123,6 +131,40 @@ describe("actions/admin.ts - Seguridad RBAC y Operaciones de Administración", (
       expect(data?.ordenes).toBe(42);
       expect(data?.usuarios).toBe(15);
       expect(Array.isArray(data?.grafico)).toBe(true);
+      expect(data?.grafico).toHaveLength(6);
+      expect(data?.grafico[5].ventas).toBe(50000);
+
+      expect(prismaMock.ordenCompra.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            estado: {
+              notIn: [EstadoOrden.PENDIENTE, EstadoOrden.CANCELADO],
+            },
+          },
+        }),
+      );
+    });
+
+    it("obtenerOrdenes y obtenerOrdenesPaginadas ignoran estados inválidos o 'Todos' sin romper Prisma", async () => {
+      mockAdmin("admin");
+      prismaMock.ordenCompra.count.mockResolvedValue(0);
+      prismaMock.ordenCompra.findMany.mockResolvedValue([]);
+
+      await obtenerOrdenes({ estado: "Todos" });
+      await obtenerOrdenesPaginadas({ estado: "ESTADO_INVALIDO" });
+
+      expect(prismaMock.ordenCompra.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: {},
+        }),
+      );
+      expect(prismaMock.ordenCompra.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          where: {},
+        }),
+      );
     });
 
     it("obtenerOrdenes filtra por texto y estado cuando se especifican", async () => {

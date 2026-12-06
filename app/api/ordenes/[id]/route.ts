@@ -1,5 +1,6 @@
-import { obtenerItemsOrdenParaSeller } from "@/actions/checkout";
+import { obtenerItemsOrdenParaSeller } from "@/lib/services/ordenes";
 import { validateApiKey } from "@/lib/api";
+import { NotFoundError } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
 type Params = {
@@ -36,6 +37,13 @@ export async function GET(request: Request, segmentData: Params) {
 
     return NextResponse.json(responseData, { status: 200 });
   } catch (error: unknown) {
+    if (error instanceof NotFoundError) {
+      return NextResponse.json(
+        { error: "No se encontró ninguna orden con ese ID" },
+        { status: 404 },
+      );
+    }
+
     const errMessage = error instanceof Error ? error.message : "Error desconocido";
     if (errMessage === "Orden no encontrada") {
       return NextResponse.json(

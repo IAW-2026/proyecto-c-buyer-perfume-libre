@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { COLOR_ESTADOS_STRING } from "@/schema/perfume.schema";
+import { COLOR_ESTADOS } from "@/schema/perfume.schema";
 import { formatearPrecio } from "@/lib/utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -128,7 +128,7 @@ export default async function AdminOrdenesPage({
 
                     <TableCell>
                       <Badge
-                        className={`${COLOR_ESTADOS_STRING[orden.estado]} uppercase tracking-widest font-bold text-[9px] rounded-sm px-2 py-0.5 border-none shadow-none`}
+                        className={`${COLOR_ESTADOS[orden.estado]} uppercase tracking-widest font-bold text-[9px] rounded-sm px-2 py-0.5 border-none shadow-none`}
                         variant="secondary"
                       >
                         {orden.estado}

@@ -1,24 +1,44 @@
-import { actualizarEstadoEnvio } from "@/actions/checkout";
+import { actualizarEstadoEnvio } from "@/lib/services/ordenes";
 import { validateApiKey } from "@/lib/api";
 import { NotFoundError } from "@/lib/errors";
+import { EstadosOrden } from "@/schema/perfume.schema";
 import { NextResponse } from "next/server";
+import { z } from "zod";
+
+const notificacionSchema = z.object({
+  tracking_id: z.string().trim().min(1, "El tracking_id es obligatorio"),
+  estado: EstadosOrden,
+  fecha: z.string().optional(),
+});
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { tracking_id, estado, fecha } = body;
-
     if (!validateApiKey(req)) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 
-    if (!tracking_id || !estado) {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
       return NextResponse.json(
-        { error: "Faltan datos obligatorios" },
+        { error: "Cuerpo de solicitud JSON inválido" },
         { status: 400 },
       );
     }
 
+    const validacion = notificacionSchema.safeParse(body);
+    if (!validacion.success) {
+      return NextResponse.json(
+        {
+          error: "Datos de notificación inválidos",
+          detalles: validacion.error.flatten(),
+        },
+        { status: 400 },
+      );
+    }
+
+    const { tracking_id, estado, fecha } = validacion.data;
     await actualizarEstadoEnvio(tracking_id, estado, fecha);
 
     return NextResponse.json(

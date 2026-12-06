@@ -1,4 +1,4 @@
-import { aprobarOrden, rechazarOrden } from "@/actions/checkout";
+import { aprobarOrden, rechazarOrden } from "@/lib/services/ordenes";
 import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { NextResponse } from "next/server";
@@ -71,17 +71,21 @@ export function validarFirmaMercadoPago({
   }
 
   const tsNumero = Number(ts);
-  if (!isNaN(tsNumero)) {
-    const tsMs = tsNumero > 1e11 ? tsNumero : tsNumero * 1000;
-    const ahora = Date.now();
-    const TOLERANCIA_MS = 15 * 60 * 1000;
-    if (Math.abs(ahora - tsMs) > TOLERANCIA_MS) {
-      console.warn(
-        `[Webhook MP] Timestamp fuera de tolerancia: ${ts} (diferencia: ${Math.round(
-          Math.abs(ahora - tsMs) / 1000,
-        )}s)`,
-      );
-    }
+  if (isNaN(tsNumero)) {
+    return {
+      valida: false,
+      razon: "Timestamp de x-signature inválido",
+    };
+  }
+
+  const tsMs = tsNumero > 1e11 ? tsNumero : tsNumero * 1000;
+  const ahora = Date.now();
+  const TOLERANCIA_MS = 15 * 60 * 1000;
+  if (Math.abs(ahora - tsMs) > TOLERANCIA_MS) {
+    return {
+      valida: false,
+      razon: "La firma del webhook ha expirado (timestamp fuera de tolerancia)",
+    };
   }
   const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
 
@@ -158,10 +162,17 @@ export async function POST(request: Request) {
 
     if (type === "payment" && dataId) {
       const paymentId = dataId;
+      const mpAccessToken = process.env.MP_ACCESS_TOKEN;
+      if (!mpAccessToken) {
+        return NextResponse.json(
+          { error: "MP_ACCESS_TOKEN no está configurado" },
+          { status: 500 },
+        );
+      }
 
       // 2. Instanciamos MP y le consultamos la info REAL de este pago
       const client = new MercadoPagoConfig({
-        accessToken: process.env.MP_ACCESS_TOKEN!,
+        accessToken: mpAccessToken,
       });
       const payment = new Payment(client);
       const paymentInfo = await payment.get({ id: paymentId });

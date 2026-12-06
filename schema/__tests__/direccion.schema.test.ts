@@ -25,7 +25,8 @@ describe("schema/direccion.schema.ts - Esquemas de validación de direcciones", 
     });
 
     it("permite direcciones sin pisoDepto (campo opcional)", () => {
-      const { pisoDepto: _, ...sinDepto } = direccionValida;
+      const sinDepto: Record<string, unknown> = { ...direccionValida };
+      delete sinDepto.pisoDepto;
       const res = DireccionSchema.safeParse(sinDepto);
       expect(res.success).toBe(true);
     });

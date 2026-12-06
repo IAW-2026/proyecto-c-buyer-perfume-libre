@@ -8,7 +8,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { obtenerResumenYResenas } from "@/actions/resumen-ia";
+import { obtenerResumenYResenas } from "@/lib/services/resumen-ia";
 
 export default async function SeccionResenas({
   productoId,

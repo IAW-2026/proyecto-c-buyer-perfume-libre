@@ -18,6 +18,26 @@ export async function requireUser(): Promise<string> {
 }
 
 /**
+ * Determina si un usuario tiene rol de ADMIN comprobando claims de sesión
+ * y validando contra la base de datos como fuente de verdad.
+ */
+export async function verificarEsAdmin(
+  userId: string,
+  sessionClaims?: { metadata?: { rol?: string } } | null,
+): Promise<boolean> {
+  if (sessionClaims?.metadata?.rol === "ADMIN") {
+    return true;
+  }
+
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: userId },
+    select: { rol: true },
+  });
+
+  return usuario?.rol === RolUsuario.ADMIN;
+}
+
+/**
  * Exige que el usuario autenticado tenga rol de ADMIN.
  * Comprueba claims de sesión y valida contra la base de datos como fuente de verdad.
  * Retorna el `userId` de Clerk.
@@ -28,18 +48,8 @@ export async function requireAdmin(): Promise<string> {
     throw new UnauthorizedError();
   }
 
-  // Comprobar primero claim en sesión (rápido)
-  if (sessionClaims?.metadata?.rol === "ADMIN") {
-    return userId;
-  }
-
-  // Comprobar en base de datos (fuente de verdad)
-  const usuario = await prisma.usuario.findUnique({
-    where: { id: userId },
-    select: { rol: true },
-  });
-
-  if (usuario?.rol !== RolUsuario.ADMIN) {
+  const esAdmin = await verificarEsAdmin(userId, sessionClaims);
+  if (!esAdmin) {
     throw new ForbiddenError("Permisos de administrador requeridos");
   }
 

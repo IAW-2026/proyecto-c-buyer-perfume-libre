@@ -28,6 +28,7 @@ model Usuario {
   id              String           @id
   rol             RolUsuario       @default(USER)
   createdAt       DateTime         @default(now())
+  deletedAt       DateTime?
   carrito         Carrito[]
   direcciones     Direccion[]
   favoritos       Favorito[]
@@ -40,7 +41,7 @@ model Favorito {
   id         String  @id @default(cuid())
   usuarioId  String
   productoId String
-  usuario    Usuario @relation(fields: [usuarioId], references: [id])
+  usuario    Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, productoId])
 }
@@ -50,7 +51,7 @@ model Carrito {
   usuarioId  String
   productoId String
   cantidad   Int
-  usuario    Usuario @relation(fields: [usuarioId], references: [id])
+  usuario    Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, productoId])
 }
@@ -71,10 +72,12 @@ model Direccion {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
+  @@index([usuarioId, deletedAt])
 }
 
 model OrdenCompra {
@@ -112,7 +115,7 @@ model ItemOrdenCompra {
   vendedor      String?
   precio        Int
   cantidad      Int
-  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id])
+  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id], onDelete: Cascade)
 
   @@index([ordenCompraId])
 }
@@ -131,6 +134,11 @@ model ResumenProductoIA {
   actualizadoEn     DateTime @updatedAt
 }
 
+/*
+* Si bien feedback app es dueña de la información de las reseñas
+* como no vamos a desarollar ese modulo, vamos a guardar la informacion aqui
+* para que tenga mas sentido los resumenes de los productos y vendedores hechos por IA.
+*/
 model ResenaProducto {
   id            String      @id @default(cuid())
   usuarioId     String
@@ -140,8 +148,8 @@ model ResenaProducto {
   comentario    String?     @db.Text
   createdAt     DateTime    @default(now())
 
-  usuario       Usuario     @relation(fields: [usuarioId], references: [id])
-  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id])
+  usuario       Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, ordenCompraId, productoId])
   @@index([productoId])
@@ -157,8 +165,8 @@ model ResenaVendedor {
   comentario    String?     @db.Text
   createdAt     DateTime    @default(now())
 
-  usuario       Usuario     @relation(fields: [usuarioId], references: [id])
-  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id])
+  usuario       Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  ordenCompra   OrdenCompra @relation(fields: [ordenCompraId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, ordenCompraId, vendedorId])
   @@index([vendedorId])

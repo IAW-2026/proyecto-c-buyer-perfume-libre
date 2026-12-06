@@ -1,4 +1,4 @@
-import { verificarOrdenParaPago } from "@/actions/checkout";
+import { verificarOrdenParaPago } from "@/lib/services/ordenes";
 import { obtenerAccessTokenVendedor } from "@/lib/api";
 import { centavosAPesos, obtenerComision } from "@/lib/utils";
 import { auth } from "@clerk/nextjs/server";
