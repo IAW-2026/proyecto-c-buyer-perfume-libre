@@ -5,7 +5,7 @@ export function ProductCardSkeleton() {
     <div className="block h-full w-full">
       <div className="flex h-full w-full flex-col overflow-hidden border border-border bg-card p-0 shadow-xs">
         {/* 1. ÁREA DE IMAGEN */}
-        <div className="relative aspect-3/4 w-full overflow-hidden bg-secondary/20 shrink-0">
+        <div className="relative aspect-4/5 w-full overflow-hidden bg-secondary/20 shrink-0">
           <Skeleton className="h-full w-full rounded-none bg-secondary/40" />
         </div>
         <div className="flex flex-1 flex-col p-4">
@@ -38,8 +38,8 @@ export function ProductCardSkeleton() {
 export default function ProductGridSkeleton() {
   return (
     <div className="w-full min-w-0 space-y-10">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 lg:gap-x-6">
-        {Array.from({ length: 15 }).map((_, i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8">
+        {Array.from({ length: 16 }).map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
       </div>

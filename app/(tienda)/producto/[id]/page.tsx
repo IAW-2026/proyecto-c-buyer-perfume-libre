@@ -5,18 +5,17 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Image from "next/image";
 import CalificacionEstrellas from "@/components/calificacionEstrellas";
-import { cn, formatearPrecio, generarUrl } from "@/lib/utils";
+import { formatearPrecio, generarUrl } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
 import { obtenerDetallePerfume } from "@/lib/api";
 import { Perfume } from "@/schema/perfume.schema";
 import { productoEstaEnFavoritos } from "@/actions/favoritos";
 import { BotonFavorito } from "@/components/favoritos/BotonFavorito";
 import { auth } from "@clerk/nextjs/server";
-import { BotonAgregarCarrito } from "@/components/carrito/botonAgregarCarrito";
+import ProductActionsClient from "@/components/producto/ProductActionsClient";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -106,6 +105,16 @@ export default async function ProductoDetalle({
           <ProductInformation producto={producto} />
         </div>
 
+        <ProductDescriptionBlock
+          descripcion={
+            producto.descripcion ||
+            "Descubre las notas envolventes de esta fragancia exclusiva. Una composición pensada para destacar tu personalidad en cualquier ocasión."
+          }
+          tamano={`${producto.tamaño} ml`}
+          genero={producto.genero}
+          marca={producto.marca}
+        />
+
         <Suspense fallback={<SeccionResenasSkeleton />}>
           <SeccionResenas productoId={producto.id} />
         </Suspense>
@@ -186,16 +195,7 @@ function ProductInformation({ producto }: { producto: Perfume }) {
       </div>
 
       <div className="mt-8">
-        <ProductActions perfumeId={producto.id} />
-      </div>
-
-      <div className="mt-10">
-        <ProductDescription
-          descripcion={
-            producto.descripcion ||
-            "Descubre las notas envolventes de esta fragancia exclusiva. Una composición pensada para destacar tu personalidad en cualquier ocasión."
-          }
-        />
+        <ProductActionsClient perfumeId={producto.id} />
       </div>
     </div>
   );
@@ -309,38 +309,64 @@ function ProductDetalles({
   );
 }
 
-function ProductActions({ perfumeId }: { perfumeId: string }) {
+function ProductDescriptionBlock({
+  descripcion,
+  marca,
+  tamano,
+  genero,
+}: {
+  descripcion: string;
+  marca: string;
+  tamano: string;
+  genero: string;
+}) {
   return (
-    <div className="flex flex-col gap-3">
-      <Link
-        href={`/checkout/envio?items=${perfumeId}&directo=true`}
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "w-full text-[13px] uppercase tracking-wider font-semibold h-14 bg-foreground text-background hover:bg-foreground/90 transition-all rounded-sm",
-        )}
-      >
-        Comprar ahora
-      </Link>
-      <BotonAgregarCarrito
-        perfumeId={perfumeId}
-        variant="outline"
-        size="lg"
-        className="w-full text-[13px] uppercase tracking-wider font-semibold h-14 border border-border bg-transparent text-foreground hover:border-accent hover:text-accent transition-all rounded-sm"
-      />
-    </div>
-  );
-}
+    <section
+      aria-labelledby="acerca-fragancia-titulo"
+      className="mt-14 lg:mt-16 pt-12 border-t border-border/50"
+    >
+      <div className="mx-auto max-w-4xl rounded-sm border border-border/60 bg-card p-6 sm:p-8 lg:p-10 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div className="space-y-3 flex-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+              Descripción editorial
+            </span>
+            <h2
+              id="acerca-fragancia-titulo"
+              className="font-serif text-[26px] md:text-[32px] font-normal text-foreground leading-tight tracking-tight"
+            >
+              Acerca de la fragancia
+            </h2>
+            <p className="text-[15px] md:text-[16px] text-muted-foreground leading-[1.8] font-light">
+              {descripcion}
+            </p>
+          </div>
 
-function ProductDescription({ descripcion }: { descripcion: string }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-[11px] uppercase font-bold tracking-widest text-foreground">
-        Acerca de la fragancia
-      </h3>
-      <p className="text-[14px] text-muted-foreground/90 leading-[1.7] font-light">
-        {descripcion}
-      </p>
-    </div>
+          <dl className="shrink-0 md:w-56 rounded-sm border border-border/50 bg-secondary/30 p-4 space-y-3 text-[13px]">
+            <div>
+              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                Casa / Marca
+              </dt>
+              <dd className="font-medium text-foreground mt-0.5">{marca}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                Presentación
+              </dt>
+              <dd className="font-medium text-foreground mt-0.5">{tamano}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                Perfil
+              </dt>
+              <dd className="font-medium text-foreground mt-0.5 capitalize">
+                {genero}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
   );
 }
 

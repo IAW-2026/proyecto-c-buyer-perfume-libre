@@ -31,7 +31,7 @@ export const toggleFavorito = createAuthAction({
       });
 
       revalidatePath(`/producto/${productoId}`, "page");
-      revalidatePath("/");
+      revalidatePath("/", "layout");
       return { enFavoritos: false };
     } else {
       await prisma.favorito.create({
@@ -42,7 +42,7 @@ export const toggleFavorito = createAuthAction({
       });
 
       revalidatePath(`/producto/${productoId}`, "page");
-      revalidatePath("/");
+      revalidatePath("/", "layout");
       return { enFavoritos: true };
     }
   },
@@ -110,6 +110,7 @@ export const eliminarFavorito = createAuthAction({
     });
 
     revalidatePath("/favoritos");
+    revalidatePath("/", "layout");
     return { eliminado: true };
   },
 });

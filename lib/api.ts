@@ -38,8 +38,25 @@ export interface FiltrosCatalogo {
   tamano?: string | string[];
   precioMin?: string | string[];
   precioMax?: string | string[];
+  orden?: string | string[];
   page: number;
   limit: number;
+}
+
+function ordenarItemsCatalogo<
+  T extends { precio: number; calificacion: number },
+>(items: T[], orden?: string | string[]): T[] {
+  const ordenStr = Array.isArray(orden) ? orden[0] : orden;
+  if (ordenStr === "precio_asc") {
+    return [...items].sort((a, b) => a.precio - b.precio);
+  }
+  if (ordenStr === "precio_desc") {
+    return [...items].sort((a, b) => b.precio - a.precio);
+  }
+  if (ordenStr === "calificacion") {
+    return [...items].sort((a, b) => b.calificacion - a.calificacion);
+  }
+  return items;
 }
 
 export async function obtenerCatalogo(
@@ -58,7 +75,7 @@ async function obtenerCatalogoReal(
   filtros: FiltrosCatalogo,
 ): Promise<{ items: PerfumeCard[]; total: number }> {
   try {
-    const { q, marca, genero, precioMin, precioMax, page, limit } =
+    const { q, marca, genero, precioMin, precioMax, orden, page, limit } =
       filtros;
 
     const categorias: string[] = [];
@@ -125,6 +142,8 @@ async function obtenerCatalogoReal(
       );
     }
 
+    itemsMapeados = ordenarItemsCatalogo(itemsMapeados, orden);
+
     return {
       items: itemsMapeados,
       total: data.total || 0,
@@ -138,7 +157,7 @@ async function obtenerCatalogoReal(
 async function obtenerCatalogoMock(
   filtros: FiltrosCatalogo,
 ): Promise<{ items: PerfumeCard[]; total: number }> {
-  const { q, marca, genero, tamano, precioMin, precioMax, page, limit } =
+  const { q, marca, genero, tamano, precioMin, precioMax, orden, page, limit } =
     filtros;
 
   let resultado = [...mockPerfumes];
@@ -184,14 +203,13 @@ async function obtenerCatalogoMock(
   const inicio = (page - 1) * limit;
   const fin = inicio + limit;
 
-  const items = validarTipo(resultado, PerfumeCardsSchema);
-  const itemsPagina = items.slice(inicio, fin);
+  let items = validarTipo(resultado, PerfumeCardsSchema);
 
   try {
-    const idsPagina = itemsPagina.map((item) => item.id);
+    const idsTodos = items.map((item) => item.id);
     const calificacionesDb = await prisma.resenaProducto.groupBy({
       by: ["productoId"],
-      where: { productoId: { in: idsPagina } },
+      where: { productoId: { in: idsTodos } },
       _avg: { puntuacion: true },
     });
 
@@ -202,15 +220,18 @@ async function obtenerCatalogoMock(
       ]),
     );
 
-    const itemsEnriquecidos = itemsPagina.map((item) => ({
+    items = items.map((item) => ({
       ...item,
       calificacion: ratingMap.get(item.id) ?? 0,
     }));
-
-    return { items: itemsEnriquecidos, total };
   } catch {
-    return { items: itemsPagina, total };
+    // Mantener calificaciones base si falla la consulta de reseñas
   }
+
+  const itemsOrdenados = ordenarItemsCatalogo(items, orden);
+  const itemsPagina = itemsOrdenados.slice(inicio, fin);
+
+  return { items: itemsPagina, total };
 }
 
 export async function obtenerDetallePerfume(id: string): Promise<Perfume> {

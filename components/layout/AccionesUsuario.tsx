@@ -18,11 +18,15 @@ import { useOptimisticAuth } from "./useOptimisticAuth";
 interface AccionesUsuarioProps {
   initialSignedIn: boolean;
   initialAdmin: boolean;
+  initialCartCount?: number;
+  initialFavCount?: number;
 }
 
 export default function AccionesUsuario({
   initialSignedIn,
   initialAdmin,
+  initialCartCount = 0,
+  initialFavCount = 0,
 }: AccionesUsuarioProps) {
   const { signedIn, esAdmin, user, isSigningOut } = useOptimisticAuth(
     initialSignedIn,
@@ -74,12 +78,14 @@ export default function AccionesUsuario({
             href="/favoritos"
             icon={Heart}
             label="Favoritos"
+            count={initialFavCount}
             disabled={isSigningOut}
           />
           <HeaderButton
             href="/carrito"
             icon={ShoppingCart}
             label="Carrito"
+            count={initialCartCount}
             disabled={isSigningOut}
           />
           <div className="relative w-7 h-7 flex items-center justify-center shrink-0 mx-1.5 rounded-full overflow-hidden">
@@ -103,16 +109,19 @@ function HeaderButton({
   href,
   icon: Icon,
   label,
+  count = 0,
   disabled = false,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
+  count?: number;
   disabled?: boolean;
 }) {
   return (
     <Link
       href={href}
+      aria-label={label}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : undefined}
       onClick={(e) => {
@@ -125,6 +134,14 @@ function HeaderButton({
       )}
     >
       <Icon className="h-5 w-5" strokeWidth={1.5} />
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-foreground text-background text-[10px] font-bold leading-4 text-center"
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
       <span className="sr-only">{label}</span>
     </Link>
   );

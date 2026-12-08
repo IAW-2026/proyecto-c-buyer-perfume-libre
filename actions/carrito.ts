@@ -51,6 +51,7 @@ export const agregarAlCarrito = createAuthAction({
     });
 
     revalidatePath("/carrito");
+    revalidatePath("/", "layout");
     return {
       id: item.id,
       productoId: item.productoId,
@@ -89,6 +90,7 @@ export const eliminarDelCarrito = createAuthAction({
     });
 
     revalidatePath("/carrito");
+    revalidatePath("/", "layout");
     return { eliminado: true };
   },
 });
@@ -149,6 +151,7 @@ export const actualizarCantidadEnCarrito = createAuthAction({
     });
 
     revalidatePath("/carrito");
+    revalidatePath("/", "layout");
     return { actualizado: true, nuevaCantidad };
   },
 });

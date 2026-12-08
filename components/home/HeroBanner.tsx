@@ -1,56 +1,101 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, ShieldCheck, Sparkles, Truck } from "lucide-react";
+
 export default function HeroBanner() {
   return (
-    <div className="relative left-1/2 right-1/2 mb-6 w-screen -translate-x-1/2 overflow-hidden bg-[#15100c] px-4 pb-16 pt-20 text-center shadow-md">
+    <section className="relative left-1/2 right-1/2 mb-8 w-screen -translate-x-1/2 overflow-hidden bg-[#15100c] border-b border-border/20">
       <div
-        className="pointer-events-none absolute inset-0 z-0 opacity-[0.06] mix-blend-screen"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-        }}
-      />
-
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-black/60" />
-
-      <div
-        className="pointer-events-none absolute left-1/2 -top-37.5 h-100 w-150 -translate-x-1/2 rounded-full blur-[90px] opacity-80"
+        className="pointer-events-none absolute -top-24 left-1/3 h-96 w-96 rounded-full blur-[110px] opacity-40"
         style={{
           background:
-            "radial-gradient(circle, rgba(201,169,110,0.35) 0%, transparent 70%)",
+            "radial-gradient(circle, rgba(201,169,110,0.45) 0%, transparent 70%)",
         }}
       />
 
-      <div
-        className="pointer-events-none absolute -bottom-25 -right-12.5 h-87.5 w-87.5 rounded-full blur-[80px] opacity-70"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(201,169,110,0.25) 0%, transparent 70%)",
-        }}
-      />
+      <div className="container mx-auto px-4 md:px-8 py-10 md:py-14 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 flex flex-col items-start text-left">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
+              Marketplace C2C · Fragancias originales
+            </p>
 
-      <div
-        className="pointer-events-none absolute top-1/4 -left-25 h-62.5 w-62.5 rounded-full blur-[90px] opacity-50"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(201,169,110,0.2) 0%, transparent 70%)",
-        }}
-      />
+            <h1 className="mb-4 font-serif text-[clamp(32px,4.5vw,52px)] font-normal leading-[1.08] tracking-tight text-[#FAF8F4]">
+              Descubre tu firma{" "}
+              <em className="font-serif font-normal italic text-accent">
+                olfativa
+              </em>
+            </h1>
 
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4">
-        <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.2em] text-accent/90">
-          Fragancias auténticas · Envío en 24h · Garantía de originalidad
-        </p>
+            <p className="max-w-xl text-[15px] md:text-[16px] font-light leading-relaxed text-[#FAF8F4]/75 mb-7">
+              Más de 200 vendedores verificados. Explora, compara reseñas reales
+              y encuentra tu perfume ideal con compra protegida y envíos a todo
+              el país.
+            </p>
 
-        <h1 className="mb-4 font-serif text-[clamp(32px,5.5vw,56px)] font-normal leading-[1.15] tracking-tight text-[#FAF8F4]">
-          Descubre tu firma{" "}
-          <em className="font-serif font-normal italic text-accent">
-            olfativa
-          </em>
-        </h1>
+            <div className="flex flex-wrap items-center gap-3 mb-7">
+              <a
+                href="#catalogo"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-sm bg-accent text-[#15100c] text-[12px] font-bold uppercase tracking-[0.1em] hover:bg-accent/90 transition-colors"
+              >
+                Explorar catálogo
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+              <Link
+                href="/?genero=Mujer"
+                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-[0.1em] hover:border-accent hover:text-accent transition-colors"
+              >
+                Para Mujer
+              </Link>
+              <Link
+                href="/?genero=Hombre"
+                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-[0.1em] hover:border-accent hover:text-accent transition-colors"
+              >
+                Para Hombre
+              </Link>
+            </div>
 
-        <p className="max-w-xl text-[16px] font-light leading-relaxed text-[#FAF8F4]/70">
-          Mas de 200 vendedores verificados. Explora, compara y encuentra tu
-          aroma ideal con total confianza.
-        </p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-[#FAF8F4]/65">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                Pago protegido
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Truck className="h-3.5 w-3.5 text-accent" />
+                Envíos en 24/48h
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                Resúmenes IA reales
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden lg:block lg:col-span-5">
+            <div className="relative mx-auto max-w-md aspect-4/3 rounded-sm overflow-hidden border border-[#FAF8F4]/15 shadow-2xl">
+              <Image
+                src="https://images.unsplash.com/photo-1458538977777-0549b2370168?q=80&w=1174&auto=format&fit=crop"
+                alt="Colección de fragancias exclusivas en Perfume Libre"
+                fill
+                priority
+                sizes="(max-width: 1024px) 0px, 420px"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-linear-to-t from-[#15100c]/80 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-[#FAF8F4]">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-accent font-semibold">
+                    Selección curada
+                  </p>
+                  <p className="font-serif text-[18px] leading-tight">
+                    Alta perfumería verificada
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
