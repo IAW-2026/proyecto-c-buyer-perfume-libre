@@ -110,9 +110,6 @@ export default async function ProductoDetalle({
             producto.descripcion ||
             "Descubre las notas envolventes de esta fragancia exclusiva. Una composición pensada para destacar tu personalidad en cualquier ocasión."
           }
-          tamano={`${producto.tamaño} ml`}
-          genero={producto.genero}
-          marca={producto.marca}
         />
 
         <Suspense fallback={<SeccionResenasSkeleton />}>
@@ -309,61 +306,26 @@ function ProductDetalles({
   );
 }
 
-function ProductDescriptionBlock({
-  descripcion,
-  marca,
-  tamano,
-  genero,
-}: {
-  descripcion: string;
-  marca: string;
-  tamano: string;
-  genero: string;
-}) {
+function ProductDescriptionBlock({ descripcion }: { descripcion: string }) {
   return (
     <section
       aria-labelledby="acerca-fragancia-titulo"
-      className="mt-14 lg:mt-16 pt-12 border-t border-border/50"
+      className="mt-14 lg:mt-16 pt-12 border-t border-border/50 flex justify-center"
     >
-      <div className="mx-auto max-w-4xl rounded-sm border border-border/60 bg-card p-6 sm:p-8 lg:p-10 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-          <div className="space-y-3 flex-1">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
-              Descripción editorial
-            </span>
-            <h2
-              id="acerca-fragancia-titulo"
-              className="font-serif text-[26px] md:text-[32px] font-normal text-foreground leading-tight tracking-tight"
-            >
-              Acerca de la fragancia
-            </h2>
-            <p className="text-[15px] md:text-[16px] text-muted-foreground leading-[1.8] font-light">
-              {descripcion}
-            </p>
-          </div>
-
-          <dl className="shrink-0 md:w-56 rounded-sm border border-border/50 bg-secondary/30 p-4 space-y-3 text-[13px]">
-            <div>
-              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
-                Casa / Marca
-              </dt>
-              <dd className="font-medium text-foreground mt-0.5">{marca}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
-                Presentación
-              </dt>
-              <dd className="font-medium text-foreground mt-0.5">{tamano}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
-                Perfil
-              </dt>
-              <dd className="font-medium text-foreground mt-0.5 capitalize">
-                {genero}
-              </dd>
-            </div>
-          </dl>
+      <div className="w-full max-w-4xl">
+        <div className="border-l-2 border-accent pl-6 sm:pl-8 py-1 space-y-3">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+            Perfil de la fragancia
+          </span>
+          <h2
+            id="acerca-fragancia-titulo"
+            className="font-serif text-[26px] md:text-[32px] font-normal text-foreground leading-tight tracking-tight"
+          >
+            Acerca de la fragancia
+          </h2>
+          <p className="text-[15px] md:text-[16px] text-foreground/80 leading-[1.85] font-light max-w-3xl">
+            {descripcion}
+          </p>
         </div>
       </div>
     </section>
