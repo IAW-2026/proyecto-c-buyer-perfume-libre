@@ -28,8 +28,11 @@ export default function CampoFormulario<T extends FieldValues = FieldValues>({
       name={nombre}
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid} className={cn("gap-1.5", className)}>
-          <FieldLabel className="text-[11px] uppercase tracking-[0.1em] font-semibold text-muted-foreground">
+        <Field
+          data-invalid={fieldState.invalid}
+          className={cn("gap-1.5", className)}
+        >
+          <FieldLabel className="text-[11px] uppercase tracking-widest font-semibold text-muted-foreground">
             {texto}
           </FieldLabel>
           <Input
@@ -39,7 +42,7 @@ export default function CampoFormulario<T extends FieldValues = FieldValues>({
             {...inputProps}
             className={cn(
               "h-10 rounded-sm bg-secondary/20 border-border/60 text-[13px] placeholder:text-muted-foreground/50 focus-visible:border-accent focus-visible:ring-accent/25",
-              inputProps?.className
+              inputProps?.className,
             )}
           />
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

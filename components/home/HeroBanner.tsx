@@ -1,8 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, ShieldCheck, Truck } from "lucide-react";
+import { obtenerPerfumeMasComprado } from "@/lib/api";
+import { formatearPrecio, generarUrl } from "@/lib/utils";
 
-export default function HeroBanner() {
+const IMAGEN_HERO_FALLBACK =
+  "https://images.unsplash.com/photo-1458538977777-0549b2370168?q=80&w=1174&auto=format&fit=crop";
+
+export default async function HeroBanner() {
+  const destacado = await obtenerPerfumeMasComprado();
+
   return (
     <section className="relative left-1/2 right-1/2 mb-8 w-screen -translate-x-1/2 overflow-hidden bg-[#15100c] border-b border-border/20">
       <div
@@ -17,7 +24,7 @@ export default function HeroBanner() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 flex flex-col items-start text-left">
             <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
-              Marketplace C2C · Fragancias originales
+              Perfumería de autor y diseñador
             </p>
 
             <h1 className="mb-4 font-serif text-[clamp(32px,4.5vw,52px)] font-normal leading-[1.08] tracking-tight text-[#FAF8F4]">
@@ -36,20 +43,20 @@ export default function HeroBanner() {
             <div className="flex flex-wrap items-center gap-3 mb-7">
               <a
                 href="#catalogo"
-                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-sm bg-accent text-[#15100c] text-[12px] font-bold uppercase tracking-[0.1em] hover:bg-accent/90 transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-sm bg-accent text-[#15100c] text-[12px] font-bold uppercase tracking-widest hover:bg-accent/90 transition-colors"
               >
                 Explorar catálogo
                 <ArrowRight className="h-3.5 w-3.5" />
               </a>
               <Link
                 href="/?genero=Mujer"
-                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-[0.1em] hover:border-accent hover:text-accent transition-colors"
+                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-widest hover:border-accent hover:text-accent transition-colors"
               >
                 Para Mujer
               </Link>
               <Link
                 href="/?genero=Hombre"
-                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-[0.1em] hover:border-accent hover:text-accent transition-colors"
+                className="inline-flex items-center justify-center h-11 px-5 rounded-sm border border-[#FAF8F4]/25 text-[#FAF8F4] text-[12px] font-medium uppercase tracking-widest hover:border-accent hover:text-accent transition-colors"
               >
                 Para Hombre
               </Link>
@@ -65,34 +72,56 @@ export default function HeroBanner() {
                 Envíos en 24/48h
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-accent" />
-                Resúmenes IA reales
+                <BadgeCheck className="h-3.5 w-3.5 text-accent" />
+                Perfumes originales
               </span>
             </div>
           </div>
 
           <div className="hidden lg:block lg:col-span-5">
-            <div className="relative mx-auto max-w-md aspect-4/3 rounded-sm overflow-hidden border border-[#FAF8F4]/15 shadow-2xl">
-              <Image
-                src="https://images.unsplash.com/photo-1458538977777-0549b2370168?q=80&w=1174&auto=format&fit=crop"
-                alt="Colección de fragancias exclusivas en Perfume Libre"
-                fill
-                priority
-                sizes="(max-width: 1024px) 0px, 420px"
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-[#15100c]/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-[#FAF8F4]">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.16em] text-accent font-semibold">
-                    Selección curada
-                  </p>
-                  <p className="font-serif text-[18px] leading-tight">
-                    Alta perfumería verificada
-                  </p>
+            {destacado ? (
+              <Link
+                href={`/producto/${generarUrl(destacado.nombre, destacado.id)}`}
+                className="group relative block mx-auto max-w-sm aspect-4/3 rounded-sm overflow-hidden border border-[#FAF8F4]/15 bg-[#FAF8F4]/5 shadow-2xl"
+              >
+                <Image
+                  src={destacado.imagenUrl}
+                  alt={`${destacado.nombre} — ${destacado.marca}`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 0px, 384px"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-linear-to-t from-[#15100c]/90 via-[#15100c]/25 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 text-[#FAF8F4]">
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-accent font-semibold truncate">
+                      {destacado.esMasVendido ? "Más comprado" : "Destacado"} ·{" "}
+                      {destacado.marca}
+                    </p>
+                    <p className="font-serif text-[18px] leading-tight line-clamp-1 mt-0.5">
+                      {destacado.nombre}
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#FAF8F4]/95">
+                    {formatearPrecio(destacado.precio)}
+                    <ArrowRight className="h-3.5 w-3.5 text-accent transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </div>
+              </Link>
+            ) : (
+              <div className="relative mx-auto max-w-md aspect-4/3 rounded-sm overflow-hidden border border-[#FAF8F4]/15 shadow-2xl">
+                <Image
+                  src={IMAGEN_HERO_FALLBACK}
+                  alt="Colección de fragancias exclusivas en Perfume Libre"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 0px, 420px"
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-linear-to-t from-[#15100c]/80 via-transparent to-transparent" />
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

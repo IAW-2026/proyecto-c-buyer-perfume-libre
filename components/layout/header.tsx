@@ -48,8 +48,7 @@ export default async function Header() {
   return (
     <header className="w-full border-b border-border/60 bg-card sticky top-0 z-50 shadow-[0_1px_4px_rgba(28,21,16,0.03)]">
       <div className="w-full bg-[#15100c] text-[#FAF8F4]/90 py-1.5 px-4 text-center text-[10px] sm:text-[11px] uppercase tracking-[0.14em] font-medium">
-        Envíos a todo el país · Compra protegida con Mercado Pago · Vendedores
-        verificados
+        EXPLORA, COMPARA Y ENCUENTRA TU PRÓXIMA FRAGANCIA
       </div>
 
       <div className="container mx-auto px-4 md:px-8 py-3 flex flex-col gap-3 relative">

@@ -173,7 +173,9 @@ export default function DireccionesEnvioPanel({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-sm">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-sm">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarBorrado}
               className="rounded-sm bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -206,7 +208,7 @@ function ModalDireccionEnvio({
         type="button"
         variant="outline"
         onClick={onAbrirCrear}
-        className="rounded-sm border-border/60 text-[11px] uppercase tracking-[0.1em] font-semibold text-foreground hover:bg-secondary/60 h-10 px-4 shadow-2xs transition-all cursor-pointer"
+        className="rounded-sm border-border/60 text-[11px] uppercase tracking-widest font-semibold text-foreground hover:bg-secondary/60 h-10 px-4 shadow-2xs transition-all cursor-pointer"
       >
         <Plus className="mr-1.5 h-3.5 w-3.5 text-accent" /> Nueva dirección
       </Button>

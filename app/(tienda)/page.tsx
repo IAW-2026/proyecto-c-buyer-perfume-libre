@@ -31,7 +31,13 @@ export default async function Home({ searchParams }: Props) {
 
   return (
     <div className="container mx-auto px-4">
-      <HeroBanner />
+      <Suspense
+        fallback={
+          <div className="relative left-1/2 right-1/2 mb-8 w-screen -translate-x-1/2 bg-[#15100c] h-85 md:h-100 border-b border-border/20" />
+        }
+      >
+        <HeroBanner />
+      </Suspense>
 
       <TiendaCatalogoClient>
         <Suspense key={suspenseKey} fallback={<ProductGridSkeleton />}>

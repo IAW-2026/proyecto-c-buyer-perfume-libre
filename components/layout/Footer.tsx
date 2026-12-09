@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ShieldCheck, Truck } from "lucide-react";
 import SiteBrand from "./SiteBrand";
 
 export default function Footer({
@@ -30,13 +30,9 @@ export default function Footer({
           <div className="space-y-4">
             <SiteBrand />
             <p className="text-[13px] font-light text-muted-foreground leading-relaxed max-w-xs">
-              Marketplace C2C curado de fragancias originales. Compra y descubre
-              perfumes de vendedores verificados con envíos a todo el país.
+              Fragancias originales de vendedores verificados. Explora reseñas
+              de la comunidad y recibe tu pedido en todo el país.
             </p>
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider font-semibold text-foreground/80">
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
-              <span>Reseñas resumidas con IA</span>
-            </div>
           </div>
 
           <div className="space-y-3">
@@ -130,19 +126,8 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-muted-foreground">
+        <div className="mt-12 pt-6 border-t border-border/50 flex items-center justify-center sm:justify-between text-[12px] text-muted-foreground">
           <p>© {new Date().getFullYear()} Perfume Libre. Todos los derechos reservados.</p>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-wider">
-            <span className="px-2.5 py-1 rounded-sm border border-border/60 bg-secondary/40 text-foreground/80">
-              Mercado Pago
-            </span>
-            <span className="px-2.5 py-1 rounded-sm border border-border/60 bg-secondary/40 text-foreground/80">
-              Envíos Nacionales
-            </span>
-            <span className="px-2.5 py-1 rounded-sm border border-border/60 bg-secondary/40 text-foreground/80">
-              Compra Protegida
-            </span>
-          </div>
         </div>
       </div>
     </footer>

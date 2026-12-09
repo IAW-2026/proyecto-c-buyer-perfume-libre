@@ -11,6 +11,7 @@ import {
   PerfumeComprado,
   PerfumeCompradosSchema,
   PerfumesSchema,
+  EstadosOrden,
 } from "@/schema/perfume.schema";
 import { mockPerfumes } from "./mockPerfumes";
 import { z } from "zod";
@@ -245,6 +246,81 @@ export async function obtenerDetallePerfume(id: string): Promise<Perfume> {
   }
 
   return enriquecerConCalificacionesDb(perfume);
+}
+
+export interface PerfumeDestacadoHero {
+  id: string;
+  nombre: string;
+  marca: string;
+  imagenUrl: string;
+  precio: number;
+  esMasVendido: boolean;
+}
+
+export async function obtenerPerfumeMasComprado(): Promise<PerfumeDestacadoHero | null> {
+  try {
+    const topVentas = await prisma.itemOrdenCompra.groupBy({
+      by: ["productoId"],
+      where: {
+        ordenCompra: {
+          estado: {
+            in: [
+              EstadosOrden.enum.PAGADO,
+              EstadosOrden.enum.PREPARANDO,
+              EstadosOrden.enum.EN_TRANSITO,
+              EstadosOrden.enum.ENTREGADO,
+            ],
+          },
+        },
+      },
+      _sum: { cantidad: true },
+      orderBy: { _sum: { cantidad: "desc" } },
+      take: 5,
+    });
+
+    for (const venta of topVentas) {
+      try {
+        const detalle = await obtenerDetallePerfume(venta.productoId);
+        if (detalle && detalle.imagenesUrl[0]) {
+          return {
+            id: detalle.id,
+            nombre: detalle.nombre,
+            marca: detalle.marca,
+            imagenUrl: detalle.imagenesUrl[0],
+            precio: detalle.precio,
+            esMasVendido: true,
+          };
+        }
+      } catch {
+        // Si un producto histórico dejó de estar disponible, probamos el siguiente
+      }
+    }
+  } catch {
+    // Fallback al catálogo si falla la consulta de ventas
+  }
+
+  try {
+    const { items } = await obtenerCatalogo({
+      orden: "calificacion",
+      page: 1,
+      limit: 1,
+    });
+    const primero = items[0];
+    if (primero) {
+      return {
+        id: primero.id,
+        nombre: primero.nombre,
+        marca: primero.marca,
+        imagenUrl: primero.imagenUrl,
+        precio: primero.precio,
+        esMasVendido: false,
+      };
+    }
+  } catch {
+    // Sin conexión al catálogo: HeroBanner usará la imagen editorial de respaldo
+  }
+
+  return null;
 }
 
 async function enriquecerConCalificacionesDb(
