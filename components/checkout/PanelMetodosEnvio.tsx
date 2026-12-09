@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { CheckCircle2, Loader2, Truck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { iniciarProcesamientoCompra } from "@/actions/checkout";
 import { OpcionEnvio } from "@/lib/mockEnvios";
-import { formatearPrecio } from "@/lib/utils";
+import { cn, formatearPrecio } from "@/lib/utils";
 import { toast } from "sonner";
 
 const obtenerIdVirtual = (opcion: OpcionEnvio) => {
@@ -51,8 +51,8 @@ export default function PanelMetodosEnvio({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="divide-y divide-border/40 border-b border-border/40 bg-transparent">
+    <div className="flex flex-col">
+      <div className="divide-y divide-border/40 border-b border-border/40">
         {opciones.map((opcion) => {
           const idVirtual = obtenerIdVirtual(opcion);
           const isSelected =
@@ -62,19 +62,23 @@ export default function PanelMetodosEnvio({
           return (
             <label
               key={idVirtual}
-              className={`flex flex-row items-center justify-between p-4 sm:p-6 cursor-pointer transition-colors hover:bg-secondary/20 ${
-                isSelected ? "bg-secondary/30" : ""
-              }`}
+              className={cn(
+                "flex items-center justify-between p-5 sm:px-6 cursor-pointer transition-colors hover:bg-secondary/20 border-l-2",
+                isSelected
+                  ? "border-l-accent bg-accent/5"
+                  : "border-l-transparent"
+              )}
               onClick={() => setSeleccionadoId(idVirtual)}
             >
-              <div className="flex flex-row items-center flex-1 min-w-0 gap-3 sm:gap-4">
+              <div className="flex items-center flex-1 min-w-0 gap-4">
                 <div className="shrink-0">
                   <div
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                    className={cn(
+                      "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
                       isSelected
                         ? "border-accent bg-accent"
                         : "border-muted-foreground/30"
-                    }`}
+                    )}
                   >
                     {isSelected && (
                       <div className="w-2 h-2 rounded-full bg-background" />
@@ -83,24 +87,31 @@ export default function PanelMetodosEnvio({
                 </div>
 
                 <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
-                    <span className="text-[13px] sm:text-[14px] font-bold text-foreground truncate">
+                  <div className="flex items-center gap-2">
+                    <Truck
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        isSelected ? "text-accent" : "text-muted-foreground"
+                      )}
+                    />
+                    <span className="font-serif text-[17px] sm:text-[18px] font-normal text-foreground truncate">
                       {opcion.operador}
                     </span>
                   </div>
-                  <span className="text-[10px] sm:text-[12px] font-light text-muted-foreground uppercase tracking-wide mt-1 truncate">
+                  <span className="text-[11px] sm:text-[12px] font-light text-muted-foreground uppercase tracking-[0.08em] mt-1 truncate">
                     {opcion.tipo_servicio}{" "}
-                    <span className="mx-1 opacity-50">|</span> Llega en{" "}
+                    <span className="mx-1.5 text-border/80">·</span> Llega en{" "}
                     {opcion.demora_dias}{" "}
-                    {opcion.demora_dias === 1 ? "día" : "días"}
+                    {opcion.demora_dias === 1 ? "día hábil" : "días hábiles"}
                   </span>
                 </div>
               </div>
 
-              <div className="text-right shrink-0 pl-3">
-                <span className="text-[15px] sm:text-[18px] font-semibold tracking-[-0.02em] text-foreground">
-                  {formatearPrecio(opcion.precio * 100)}
+              <div className="text-right shrink-0 pl-4">
+                <span className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+                  {opcion.precio === 0
+                    ? "Gratis"
+                    : formatearPrecio(opcion.precio * 100)}
                 </span>
               </div>
             </label>
@@ -108,20 +119,30 @@ export default function PanelMetodosEnvio({
         })}
       </div>
 
-      <div className="p-4 sm:p-6 bg-transparent flex justify-end">
+      <div className="p-5 sm:p-6 bg-secondary/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <p className="text-[12px] font-light text-muted-foreground">
+          Revisarás el resumen final antes de ingresar los datos de pago.
+        </p>
+
         <Button
-          className="h-12 w-full md:w-auto md:min-w-60 text-[11px] uppercase tracking-widest font-bold rounded-sm bg-foreground text-background hover:bg-foreground/90 transition-all shadow-md"
+          className="h-12 w-full sm:w-auto sm:min-w-60 text-[11px] uppercase tracking-[0.14em] font-bold rounded-sm bg-foreground text-background hover:bg-foreground/90 transition-all shadow-sm cursor-pointer"
           disabled={
             !opcionSeleccionada || isPending || productosIds.length === 0
           }
           onClick={handleConfirmarEnvio}
         >
           {isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Procesando...
+            </>
           ) : (
-            <CheckCircle2 className="mr-2 h-4 w-4" />
+            <>
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              Confirmar Envío
+              <ArrowRight className="ml-2 h-3.5 w-3.5" />
+            </>
           )}
-          {isPending ? "Procesando..." : "Confirmar Envío"}
         </Button>
       </div>
     </div>

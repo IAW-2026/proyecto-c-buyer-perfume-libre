@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { calcularTotalProductos } from "@/lib/utils";
@@ -14,7 +16,7 @@ type Props = {
 };
 
 export const metadata = {
-  title: "Confirmación de Compra",
+  title: "Confirmación de Compra - Perfume Libre",
   description: "Revisá los detalles de tu compra antes de pagar",
 };
 
@@ -50,10 +52,20 @@ export default async function ConfirmacionCheckoutPage({
   const subtotalProductos = calcularTotalProductos(orden.items);
 
   return (
-    <div className="w-full bg-background py-8 md:py-12">
-      <div className="container mx-auto px-4 max-w-5xl">
+    <div className="w-full bg-background py-8 md:py-10">
+      <div className="container mx-auto px-4 md:px-8 max-w-6xl">
+        <div className="mb-5">
+          <Link
+            href="/carrito"
+            className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Modificar carrito
+          </Link>
+        </div>
+
         <div className="mb-6 sm:mb-8">
-          <h1 className="font-serif text-[28px] sm:text-[36px] font-normal text-foreground leading-[1.1] tracking-tight">
+          <h1 className="font-serif text-[28px] sm:text-[34px] font-normal text-foreground leading-[1.1] tracking-tight">
             Revisa y confirma tu orden
           </h1>
           <p className="text-[13px] sm:text-[14px] font-light text-muted-foreground mt-2">
@@ -62,8 +74,8 @@ export default async function ConfirmacionCheckoutPage({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 sm:gap-8">
-          <div className="space-y-4 sm:space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 sm:gap-8 items-start">
+          <div className="space-y-5">
             <DetallesEnvio
               operadorEnvio={orden.operadorEnvio}
               servicioEnvio={orden.servicioEnvio}

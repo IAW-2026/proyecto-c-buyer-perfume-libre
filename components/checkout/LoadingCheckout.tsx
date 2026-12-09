@@ -10,7 +10,7 @@ export default function LoadingCheckout({
   Icono = ShieldCheck,
 }: LoadingCheckoutProps) {
   return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center bg-background px-4">
+    <div className="flex flex-1 min-h-[60vh] flex-col items-center justify-center bg-background px-4">
       <div className="flex flex-col items-center text-center max-w-md">
         <Loader2
           className="h-10 w-10 animate-spin text-accent mb-6"
