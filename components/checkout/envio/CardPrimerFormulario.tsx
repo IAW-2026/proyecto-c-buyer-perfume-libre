@@ -8,9 +8,11 @@ import { useRouter } from "next/navigation";
 export default function CardFormulario({
   items,
   directo,
+  cantidad,
 }: {
   items?: string;
   directo?: string;
+  cantidad?: number;
 }) {
   const router = useRouter();
 
@@ -20,6 +22,9 @@ export default function CardFormulario({
       queryParams.set("direccionId", idDireccion);
       if (items) queryParams.set("items", items);
       if (directo) queryParams.set("directo", directo);
+      if (directo === "true" && cantidad) {
+        queryParams.set("cantidad", String(cantidad));
+      }
 
       router.push(`/checkout/metodo-envio?${queryParams.toString()}`);
     } else {

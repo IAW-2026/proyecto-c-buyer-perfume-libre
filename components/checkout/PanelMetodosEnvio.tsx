@@ -17,11 +17,13 @@ export default function PanelMetodosEnvio({
   direccionId,
   productosIds,
   esCompraDirecta,
+  cantidadDirecta = 1,
 }: {
   opciones: OpcionEnvio[];
   direccionId: string;
   productosIds: string[];
   esCompraDirecta: boolean;
+  cantidadDirecta?: number;
 }) {
   const [isPending, startTransition] = useTransition();
   const [seleccionadoId, setSeleccionadoId] = useState<string | undefined>();
@@ -39,6 +41,7 @@ export default function PanelMetodosEnvio({
           datosEnvio: opcionSeleccionada,
           productosIds,
           esCompraDirecta,
+          cantidadDirecta,
         });
 
         if (res && !res.success) {

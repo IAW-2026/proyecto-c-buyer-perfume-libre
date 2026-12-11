@@ -39,10 +39,12 @@ export default function DireccionesEnvioPanel({
   direcciones,
   items,
   directo,
+  cantidad,
 }: {
   direcciones: DireccionDb[];
   items?: string;
   directo?: string;
+  cantidad?: number;
 }) {
   const router = useRouter();
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -92,6 +94,9 @@ export default function DireccionesEnvioPanel({
     queryParams.set("direccionId", seleccionadoValido);
     if (items) queryParams.set("items", items);
     if (directo) queryParams.set("directo", directo);
+    if (directo === "true" && cantidad) {
+      queryParams.set("cantidad", String(cantidad));
+    }
 
     router.push(`/checkout/metodo-envio?${queryParams.toString()}`);
   };

@@ -4,9 +4,11 @@ import CardPrimerFormulario from "./CardPrimerFormulario";
 export default function PrimeraDireccionPantalla({
   items,
   directo,
+  cantidad,
 }: {
   items?: string;
   directo?: string;
+  cantidad?: number;
 }) {
   return (
     <section className="mx-auto max-w-6xl py-2 md:py-4 space-y-6">
@@ -20,7 +22,11 @@ export default function PrimeraDireccionPantalla({
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] items-start">
-        <CardPrimerFormulario items={items} directo={directo} />
+        <CardPrimerFormulario
+          items={items}
+          directo={directo}
+          cantidad={cantidad}
+        />
         <ColumnaAyuda />
       </div>
     </section>

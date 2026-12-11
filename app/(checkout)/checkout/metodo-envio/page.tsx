@@ -4,6 +4,7 @@ import PanelMetodosEnvio from "../../../../components/checkout/PanelMetodosEnvio
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, MapPinned, Truck } from "lucide-react";
 import { obtenerCotizacionesEnvio } from "@/lib/api";
+import { parsearCantidadDirecta } from "@/lib/order-utils";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
@@ -12,6 +13,7 @@ type Props = {
     direccionId?: string;
     items?: string;
     directo?: string;
+    cantidad?: string;
   }>;
 };
 
@@ -24,11 +26,14 @@ export default async function MetodoEnvioPage({ searchParams }: Props) {
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 
-  const { direccionId, items, directo } = await searchParams;
+  const { direccionId, items, directo, cantidad } = await searchParams;
   if (!direccionId) redirect("/checkout/envio");
 
   const productosIds = items ? items.split(",") : [];
   const esCompraDirecta = directo === "true";
+  const cantidadDirecta = esCompraDirecta
+    ? parsearCantidadDirecta(cantidad)
+    : 1;
 
   let direccion;
   try {
@@ -45,6 +50,9 @@ export default async function MetodoEnvioPage({ searchParams }: Props) {
   const volverParams = new URLSearchParams();
   if (items) volverParams.set("items", items);
   if (directo) volverParams.set("directo", directo);
+  if (esCompraDirecta) {
+    volverParams.set("cantidad", String(cantidadDirecta));
+  }
   const volverHref = volverParams.toString()
     ? `/checkout/envio?${volverParams.toString()}`
     : "/checkout/envio";
@@ -89,6 +97,7 @@ export default async function MetodoEnvioPage({ searchParams }: Props) {
               direccionId={direccionId}
               productosIds={productosIds}
               esCompraDirecta={esCompraDirecta}
+              cantidadDirecta={cantidadDirecta}
             />
           </Card>
         </div>

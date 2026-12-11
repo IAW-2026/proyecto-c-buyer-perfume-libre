@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function CheckoutPayment({
   total,
@@ -17,6 +18,7 @@ export default function CheckoutPayment({
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [isBrickReady, setIsBrickReady] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [ordenYaPagada, setOrdenYaPagada] = useState(false);
   const [reintento, setReintento] = useState(0);
   const router = useRouter();
 
@@ -39,6 +41,14 @@ export default function CheckoutPayment({
 
         const data = await res.json().catch(() => ({}));
 
+        if (res.status === 409 || data?.yaPagada === true) {
+          if (!cancelado) {
+            setErrorCarga(null);
+            setOrdenYaPagada(true);
+          }
+          return;
+        }
+
         if (!res.ok || !data?.preferenceId) {
           throw new Error(
             data?.error ||
@@ -48,6 +58,7 @@ export default function CheckoutPayment({
 
         if (!cancelado) {
           setErrorCarga(null);
+          setOrdenYaPagada(false);
           setPreferenceId(data.preferenceId);
         }
       } catch (error) {
@@ -70,6 +81,34 @@ export default function CheckoutPayment({
       controller.abort();
     };
   }, [total, ordenId, reintento]);
+
+  if (ordenYaPagada) {
+    return (
+      <div className="w-full min-h-87.5 flex flex-col items-center justify-center text-center p-6 gap-5">
+        <div className="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+          <CheckCircle2 className="w-6 h-6 text-emerald-700" />
+        </div>
+        <div className="space-y-1.5 max-w-sm">
+          <p className="font-serif text-[22px] text-foreground leading-tight">
+            Esta orden ya fue pagada
+          </p>
+          <p className="text-[13px] font-light text-muted-foreground leading-relaxed">
+            Tu pago ya se encuentra acreditado. Podés revisar el estado de tu
+            compra desde tus pedidos.
+          </p>
+        </div>
+        <Link
+          href="/compras"
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "h-11 px-6 text-[11px] uppercase tracking-[0.14em] font-bold rounded-sm bg-foreground text-background hover:bg-foreground/90",
+          )}
+        >
+          Ver mis pedidos
+        </Link>
+      </div>
+    );
+  }
 
   if (errorCarga) {
     return (

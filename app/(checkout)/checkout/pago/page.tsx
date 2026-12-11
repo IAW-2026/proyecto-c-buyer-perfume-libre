@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CreditCard, Lock, Receipt, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CreditCard, Lock, Receipt, ShieldCheck } from "lucide-react";
 import { obtenerOrdenDeUsuario } from "@/actions/checkout";
+import { obtenerEstadoOrdenDeUsuario } from "@/lib/services/ordenes";
 import { EstadosOrden } from "@/schema/perfume.schema";
 import CheckoutPayment from "@/components/checkout/CheckoutPayment";
-import { centavosAPesos, formatearPrecio } from "@/lib/utils";
+import { centavosAPesos, cn, formatearPrecio } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
@@ -27,7 +29,51 @@ export default async function PagoRealPage({
       EstadosOrden.enum.CANCELADO,
     ]);
   } catch {
-    redirect("/carrito");
+    const estadoOrden = await obtenerEstadoOrdenDeUsuario(ordenId, userId);
+    if (!estadoOrden) {
+      redirect("/carrito");
+    }
+
+    return (
+      <div className="w-full flex-1 bg-secondary/15 flex items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md border-border/60 shadow-sm bg-card rounded-sm overflow-hidden py-0 gap-0">
+          <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 py-4 px-6">
+            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] uppercase tracking-widest font-bold text-foreground">
+              <span className="flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-accent" />
+                Estado de la orden
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                #{ordenId.slice(0, 8)}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6 text-center space-y-5">
+            <div className="mx-auto h-12 w-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+              <CheckCircle2 className="w-6 h-6 text-emerald-700" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-serif text-[24px] font-normal text-foreground leading-tight">
+                Esta orden ya fue pagada
+              </h1>
+              <p className="text-[13px] font-light text-muted-foreground leading-relaxed">
+                Tu pago ya se encuentra acreditado y no necesitás volver a
+                abonarlo.
+              </p>
+            </div>
+            <Link
+              href="/compras"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "w-full h-11 text-[11px] uppercase tracking-[0.14em] font-bold rounded-sm bg-foreground text-background hover:bg-foreground/90",
+              )}
+            >
+              Ver mis pedidos
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const totalAPagar = centavosAPesos(orden.total);
