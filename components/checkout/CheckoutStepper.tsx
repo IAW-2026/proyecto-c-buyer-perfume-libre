@@ -57,18 +57,21 @@ export default function CheckoutStepper() {
         aria-label="Progreso de compra"
         className="border-t border-border/40 bg-secondary/20"
       >
-        <div className="container mx-auto px-4 md:px-8 py-2.5 flex items-center justify-center">
-          <ol className="flex items-center gap-2 sm:gap-4 overflow-x-auto max-w-full">
+        <div className="container mx-auto px-2 sm:px-4 md:px-8 py-2 sm:py-2.5 flex items-center justify-center">
+          <ol className="flex items-center justify-between sm:justify-center w-full sm:w-auto gap-1 sm:gap-4">
             {PASOS_CHECKOUT.map((paso, idx) => {
               const completado = indiceActual > idx;
               const activo = indiceActual === idx;
 
               return (
-                <li key={paso.key} className="flex items-center gap-2 sm:gap-4 shrink-0">
-                  <div className="flex items-center gap-2">
+                <li
+                  key={paso.key}
+                  className="flex items-center gap-1 sm:gap-4 shrink-0"
+                >
+                  <div className="flex items-center gap-1 sm:gap-2">
                     <span
                       className={cn(
-                        "flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-medium tabular-nums transition-colors border",
+                        "flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full text-[9px] sm:text-[10px] font-medium tabular-nums transition-colors border",
                         completado &&
                           "bg-accent text-accent-foreground border-accent",
                         activo &&
@@ -79,14 +82,17 @@ export default function CheckoutStepper() {
                       )}
                     >
                       {completado ? (
-                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                        <Check
+                          className="h-2.5 w-2.5 sm:h-3 sm:w-3"
+                          strokeWidth={2.5}
+                        />
                       ) : (
                         idx + 1
                       )}
                     </span>
                     <span
                       className={cn(
-                        "text-[11px] uppercase tracking-[0.14em] whitespace-nowrap",
+                        "text-[9px] tracking-[0.04em] sm:text-[11px] uppercase sm:tracking-[0.14em] whitespace-nowrap",
                         activo
                           ? "text-foreground font-semibold"
                           : completado
@@ -102,7 +108,7 @@ export default function CheckoutStepper() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "h-px w-4 sm:w-8 transition-colors",
+                        "h-px w-2 sm:w-8 transition-colors",
                         completado ? "bg-accent/70" : "bg-border/70"
                       )}
                     />

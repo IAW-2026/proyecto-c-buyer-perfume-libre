@@ -3,6 +3,7 @@
 import { SignInButton, UserButton } from "@clerk/nextjs";
 import {
   Heart,
+  Home,
   LayoutDashboard,
   Loader2,
   LucideIcon,
@@ -67,6 +68,15 @@ export default function MenuMovil({
         </SheetHeader>
 
         <div className="flex flex-col gap-1">
+          <div className="pb-3 mb-2 border-b border-border/40">
+            <MobileMenuLink
+              href="/"
+              icon={Home}
+              label="Inicio"
+              disabled={isSigningOut}
+            />
+          </div>
+
           {isSigningOut ? (
             <Button
               disabled
@@ -109,7 +119,7 @@ export default function MenuMovil({
               <MobileMenuLink
                 href="/carrito"
                 icon={ShoppingCart}
-                label="Bolsa de Compras"
+                label="Carrito"
                 count={initialCartCount}
                 disabled={isSigningOut}
               />

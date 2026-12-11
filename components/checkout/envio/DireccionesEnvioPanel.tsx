@@ -281,17 +281,28 @@ function DireccionEnvioCard({
             </div>
 
             <div className="space-y-1 text-[13px] font-light text-muted-foreground leading-relaxed">
-              <p className="flex items-center gap-2 text-foreground/90 font-medium">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
-                <span className="truncate">
+              <p className="flex items-start gap-2 text-foreground/90 font-medium">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+                <span className="wrap-break-word min-w-0">
                   {dir.calle} {dir.altura}
-                  {dir.pisoDepto && ` · ${dir.pisoDepto}`}
+                  {dir.pisoDepto && (
+                    <>
+                      <span className="hidden sm:inline"> · </span>
+                      <span className="block sm:inline font-normal text-foreground/80">
+                        {dir.pisoDepto}
+                      </span>
+                    </>
+                  )}
                 </span>
               </p>
               <p className="pl-5.5">
-                {dir.localidad}, {dir.provincia}
-                <span className="mx-1.5 text-border/80">·</span>
-                <span className="tabular-nums">CP {dir.codigoPostal}</span>
+                <span>
+                  {dir.localidad}, {dir.provincia}
+                </span>
+                <span className="hidden sm:inline mx-1.5 text-border/80">·</span>
+                <span className="block sm:inline tabular-nums">
+                  CP {dir.codigoPostal}
+                </span>
               </p>
               <p className="flex items-center gap-2 text-[12px] text-muted-foreground/90 pt-0.5">
                 <Phone className="h-3 w-3 shrink-0 text-muted-foreground/70" />

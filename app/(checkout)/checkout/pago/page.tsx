@@ -6,6 +6,7 @@ import { obtenerOrdenDeUsuario } from "@/actions/checkout";
 import { obtenerEstadoOrdenDeUsuario } from "@/lib/services/ordenes";
 import { EstadosOrden } from "@/schema/perfume.schema";
 import CheckoutPayment from "@/components/checkout/CheckoutPayment";
+import ResumenOrdenMovil from "@/components/checkout/ResumenOrdenMovil";
 import { centavosAPesos, cn, formatearPrecio } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -101,7 +102,14 @@ export default async function PagoRealPage({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-8 lg:gap-10 items-start">
+        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[1.2fr_0.8fr] lg:gap-10 items-start">
+          <ResumenOrdenMovil
+            ordenId={orden.id}
+            subtotalProductos={subtotalProductos}
+            costoEnvio={orden.costoEnvio}
+            total={orden.total}
+          />
+
           {/* COLUMNA IZQUIERDA: Formulario de Pago */}
           <Card className="border-border/60 shadow-sm bg-card w-full rounded-sm overflow-hidden py-0 gap-0">
             <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 py-4 px-5 sm:px-6">
@@ -115,8 +123,8 @@ export default async function PagoRealPage({
             </CardContent>
           </Card>
 
-          {/* COLUMNA DERECHA: Resumen */}
-          <div className="w-full lg:sticky lg:top-32 space-y-5">
+          {/* COLUMNA DERECHA: Resumen solo en escritorio */}
+          <div className="hidden lg:block w-full lg:sticky lg:top-32 space-y-5">
             <Card className="border-border/60 shadow-sm bg-card rounded-sm overflow-hidden py-0 gap-0">
               <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 py-4 px-5 sm:px-6">
                 <div className="flex justify-between items-center gap-2">

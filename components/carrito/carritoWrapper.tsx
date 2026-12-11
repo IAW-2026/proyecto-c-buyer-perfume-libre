@@ -141,8 +141,8 @@ export function CarritoWrapper({
     : [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-      <div className="lg:col-span-8 flex flex-col gap-8">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-24 lg:pb-0">
+      <div className="lg:col-span-8 flex flex-col gap-6 lg:gap-8">
         {hayMultiplesVendedores && (
           <AvisoMultiplesVendedores count={nombresVendedores.length} />
         )}
@@ -237,7 +237,7 @@ function GrupoVendedor({
         onClick={seleccionable ? onSeleccionar : undefined}
         disabled={!seleccionable || bloqueado}
         className={cn(
-          "w-full flex items-center justify-between px-5 py-3.5 border-b border-border/40",
+          "w-full flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-border/40",
           seleccionable && !bloqueado
             ? "cursor-pointer hover:bg-secondary/20 transition-colors"
             : "cursor-default",
@@ -275,7 +275,7 @@ function GrupoVendedor({
       {/* Productos */}
       <div className="flex flex-col gap-0 divide-y divide-border/30">
         {productos.map((producto) => (
-          <div key={producto.id} className="p-4 sm:p-5">
+          <div key={producto.id} className="p-3.5 sm:p-5">
             <ProductCardCarrito
               producto={producto}
               estaEliminando={eliminandoIds.has(producto.id)}
@@ -306,32 +306,58 @@ function ResumenCompra({
   const total = calcularTotal(productos);
   const puedeComprar =
     !!vendedorSeleccionado && productos.length > 0 && !hayMutacionEnCurso;
+  const mostrarTotal = !!vendedorSeleccionado && productos.length > 0;
 
   return (
-    <div className="lg:col-span-4">
-      <Card className="sticky top-24 rounded-sm border border-border/60 bg-card shadow-sm h-fit">
-        <div className="p-6">
-          <h2 className="text-[13px] uppercase tracking-[0.08em] font-bold text-foreground mb-5">
-            Resumen de compra
-          </h2>
+    <>
+      <div className="lg:col-span-4">
+        <Card className="sticky top-24 rounded-sm border border-border/60 bg-card shadow-sm h-fit">
+          <div className="p-5 sm:p-6">
+            <h2 className="text-[13px] uppercase tracking-[0.08em] font-bold text-foreground mb-5">
+              Resumen de compra
+            </h2>
 
-          <div className="space-y-4">
-            {vendedorSeleccionado && productos.length > 0 ? (
-              <ResumenProductos productos={productos} />
-            ) : (
-              <p className="text-[12px] text-muted-foreground">
-                Seleccioná un vendedor para ver el resumen.
-              </p>
-            )}
+            <div className="space-y-4">
+              {mostrarTotal ? (
+                <ResumenProductos productos={productos} />
+              ) : (
+                <p className="text-[12px] text-muted-foreground">
+                  Seleccioná un vendedor para ver el resumen.
+                </p>
+              )}
 
-            <Separator className="my-4 border-border/60" />
+              <Separator className="my-4 border-border/60" />
 
-            <ResumenTotal
-              total={total}
-              mostrar={!!vendedorSeleccionado && productos.length > 0}
-            />
+              <ResumenTotal total={total} mostrar={mostrarTotal} />
 
+              <div className="hidden lg:block">
+                <BotonContinuarCompra
+                  productos={productos}
+                  habilitado={puedeComprar}
+                  hayMultiplesVendedores={hayMultiplesVendedores}
+                  hayMutacionEnCurso={hayMutacionEnCurso}
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Barra fija inferior solo en móvil */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-border/60 bg-card/95 backdrop-blur-md px-4 py-3 shadow-[0_-4px_20px_rgba(28,21,16,0.08)]">
+        <div className="container mx-auto flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground">
+              Subtotal
+            </p>
+            <p className="text-[18px] font-semibold tracking-[-0.02em] text-foreground tabular-nums leading-tight">
+              {mostrarTotal ? formatearPrecio(total) : "—"}
+            </p>
+          </div>
+
+          <div className="shrink-0">
             <BotonContinuarCompra
+              compacto
               productos={productos}
               habilitado={puedeComprar}
               hayMultiplesVendedores={hayMultiplesVendedores}
@@ -339,8 +365,8 @@ function ResumenCompra({
             />
           </div>
         </div>
-      </Card>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -353,7 +379,7 @@ function ResumenProductos({ productos }: { productos: ItemCarrito[] }) {
             {prod.nombre}{" "}
             <span className="text-[11px] opacity-60">({prod.cantidad})</span>
           </span>
-          <span className="font-medium text-foreground shrink-0">
+          <span className="font-medium text-foreground shrink-0 tabular-nums">
             {formatearPrecio(prod.precio * prod.cantidad)}
           </span>
         </div>
@@ -368,7 +394,7 @@ function ResumenTotal({ total, mostrar }: { total: number; mostrar: boolean }) {
       <span className="text-[11px] uppercase tracking-[0.08em] font-bold text-foreground">
         Subtotal
       </span>
-      <span className="font-light tracking-[-0.02em] text-[24px] text-foreground">
+      <span className="font-light tracking-[-0.02em] text-[24px] text-foreground tabular-nums">
         {mostrar ? formatearPrecio(total) : "—"}
       </span>
     </div>
@@ -380,11 +406,13 @@ function BotonContinuarCompra({
   habilitado,
   hayMultiplesVendedores,
   hayMutacionEnCurso,
+  compacto = false,
 }: {
   productos: ItemCarrito[];
   habilitado: boolean;
   hayMultiplesVendedores: boolean;
   hayMutacionEnCurso: boolean;
+  compacto?: boolean;
 }) {
   const href = useMemo(() => {
     if (!habilitado) return "#";
@@ -402,7 +430,9 @@ function BotonContinuarCompra({
       }}
       className={cn(
         buttonVariants({ variant: "default" }),
-        "w-full mt-6 h-14 text-[13px] uppercase tracking-wider font-semibold transition-all rounded-sm shadow-md flex items-center justify-center gap-2",
+        compacto
+          ? "h-11 px-5 text-[11px] uppercase tracking-wider font-semibold transition-all rounded-sm shadow-sm flex items-center justify-center gap-2"
+          : "w-full mt-6 h-14 text-[13px] uppercase tracking-wider font-semibold transition-all rounded-sm shadow-md flex items-center justify-center gap-2",
         habilitado
           ? "bg-foreground text-background hover:bg-foreground/90 hover:shadow-lg"
           : "pointer-events-none bg-muted text-muted-foreground shadow-none",

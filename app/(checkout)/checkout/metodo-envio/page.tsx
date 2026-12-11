@@ -136,20 +136,34 @@ function DireccionSeleccionadaCard({
         </div>
       </CardHeader>
 
-      <CardContent className="p-5">
+      <CardContent className="p-4 sm:p-5">
         <div className="space-y-1.5 text-[13px] font-light text-muted-foreground leading-relaxed">
-          <p className="font-serif font-normal text-foreground text-[18px] leading-snug">
+          <p className="font-serif font-normal text-foreground text-[17px] sm:text-[18px] leading-snug">
             {calle} {altura}
-            {pisoDepto && ` · ${pisoDepto}`}
+            {pisoDepto && (
+              <>
+                <span className="hidden sm:inline"> · </span>
+                <span className="block sm:inline text-[14px] sm:text-[18px] text-foreground/85">
+                  {pisoDepto}
+                </span>
+              </>
+            )}
           </p>
           <p>
-            {localidad}, {provincia}{" "}
-            <span className="mx-1 text-border/80">·</span>{" "}
-            <span className="tabular-nums">CP {codigoPostal}</span>
+            <span>
+              {localidad}, {provincia}
+            </span>
+            <span className="hidden sm:inline mx-1 text-border/80">·</span>
+            <span className="block sm:inline tabular-nums">
+              CP {codigoPostal}
+            </span>
           </p>
           <p className="text-[12px] text-foreground/80 pt-1">
-            Recibe: <span className="font-medium">{nombreDestinatario}</span> ·{" "}
-            <span className="tabular-nums">{telefono}</span>
+            <span>
+              Recibe: <span className="font-medium">{nombreDestinatario}</span>
+            </span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline tabular-nums">{telefono}</span>
           </p>
         </div>
       </CardContent>

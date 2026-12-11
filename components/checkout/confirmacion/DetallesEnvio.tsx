@@ -15,7 +15,7 @@ export default function DetallesEnvio({
     <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
       <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 py-4 px-5 sm:px-6">
         <CardTitle className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest flex items-center gap-2.5 text-foreground">
-          <Truck className="w-4 h-4 text-accent" />
+          <Truck className="w-4 h-4 text-accent shrink-0" />
           Datos de entrega
         </CardTitle>
       </CardHeader>
@@ -37,19 +37,32 @@ export default function DetallesEnvio({
             <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground font-bold mb-2 md:text-right">
               Domicilio de destino
             </p>
-            <p className="font-serif text-[17px] sm:text-[19px] font-normal text-foreground leading-none">
+            <p className="font-serif text-[17px] sm:text-[19px] font-normal text-foreground leading-snug">
               {direccion.calle} {direccion.altura}
-              {direccion.pisoDepto && ` · ${direccion.pisoDepto}`}
+              {direccion.pisoDepto && (
+                <>
+                  <span className="hidden sm:inline"> · </span>
+                  <span className="block sm:inline text-[15px] sm:text-[19px] text-foreground/85">
+                    {direccion.pisoDepto}
+                  </span>
+                </>
+              )}
             </p>
-            <p className="text-[12px] sm:text-[13px] font-light text-muted-foreground mt-1.5">
-              {direccion.localidad}, {direccion.provincia}{" "}
-              <span className="mx-1 text-border/80">·</span>{" "}
-              <span className="tabular-nums">CP {direccion.codigoPostal}</span>
+            <p className="text-[12px] sm:text-[13px] font-light text-muted-foreground mt-1.5 leading-snug">
+              <span>
+                {direccion.localidad}, {direccion.provincia}
+              </span>
+              <span className="hidden sm:inline mx-1 text-border/80">·</span>
+              <span className="block sm:inline tabular-nums">
+                CP {direccion.codigoPostal}
+              </span>
             </p>
-            <p className="text-[11px] sm:text-[12px] font-medium text-foreground/80 pt-1.5 tracking-wide">
-              Recibe: {direccion.nombreDestinatario}{" "}
-              <span className="mx-1 text-border/80">·</span>{" "}
-              <span className="tabular-nums">{direccion.telefono}</span>
+            <p className="text-[11px] sm:text-[12px] font-medium text-foreground/80 pt-1.5 tracking-wide leading-snug">
+              <span>Recibe: {direccion.nombreDestinatario}</span>
+              <span className="hidden sm:inline mx-1 text-border/80">·</span>
+              <span className="block sm:inline tabular-nums">
+                {direccion.telefono}
+              </span>
             </p>
           </div>
         </div>

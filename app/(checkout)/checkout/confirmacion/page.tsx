@@ -52,7 +52,7 @@ export default async function ConfirmacionCheckoutPage({
   const subtotalProductos = calcularTotalProductos(orden.items);
 
   return (
-    <div className="w-full bg-background py-8 md:py-10">
+    <div className="w-full bg-background py-8 pb-24 md:py-10 lg:pb-10">
       <div className="container mx-auto px-4 md:px-8 max-w-6xl">
         <div className="mb-5">
           <Link

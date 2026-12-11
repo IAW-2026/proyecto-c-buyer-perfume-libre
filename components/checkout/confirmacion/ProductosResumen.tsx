@@ -65,11 +65,11 @@ export default function ProductosResumen({
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-[14px] sm:text-[16px] font-semibold tracking-[-0.02em] text-foreground">
+                      <p className="text-[14px] sm:text-[16px] font-semibold tracking-[-0.02em] text-foreground tabular-nums">
                         {formatearPrecio(item.precio * item.cantidad)}
                       </p>
                       {item.cantidad > 1 && (
-                        <p className="text-[9px] sm:text-[11px] text-muted-foreground mt-0.5 uppercase tracking-wide">
+                        <p className="text-[9px] sm:text-[11px] text-muted-foreground mt-0.5 uppercase tracking-wide tabular-nums">
                           {formatearPrecio(item.precio)} c/u
                         </p>
                       )}

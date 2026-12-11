@@ -108,7 +108,7 @@ export default async function ProductoDetalle({
         <ProductDescriptionBlock
           descripcion={
             producto.descripcion ||
-            "Descubre las notas envolventes de esta fragancia exclusiva. Una composición pensada para destacar tu personalidad en cualquier ocasión."
+            "Este producto no tiene una descripción disponible en este momento."
           }
         />
 
