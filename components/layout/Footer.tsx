@@ -41,7 +41,10 @@ export default function Footer({
             </h3>
             <ul className="space-y-2.5 text-[13px] text-muted-foreground">
               <li>
-                <Link href="/" className="hover:text-foreground transition-colors">
+                <Link
+                  href="/"
+                  className="hover:text-foreground transition-colors"
+                >
                   Catálogo completo
                 </Link>
               </li>
@@ -98,7 +101,7 @@ export default function Footer({
                   href="/carrito"
                   className="hover:text-foreground transition-colors"
                 >
-                  Bolsa de Compras
+                  Carrito
                 </Link>
               </li>
             </ul>
@@ -127,7 +130,10 @@ export default function Footer({
         </div>
 
         <div className="mt-12 pt-6 border-t border-border/50 flex items-center justify-center sm:justify-between text-[12px] text-muted-foreground">
-          <p>© {new Date().getFullYear()} Perfume Libre. Todos los derechos reservados.</p>
+          <p>
+            © {new Date().getFullYear()} Perfume Libre. Todos los derechos
+            reservados.
+          </p>
         </div>
       </div>
     </footer>
