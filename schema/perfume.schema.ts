@@ -39,11 +39,13 @@ export const PerfumeSchema = z.object({
   calificacionProducto: z
     .number()
     .min(0, "La calificación no puede ser menor a 0")
-    .max(5, "La calificación no puede ser mayor a 5"),
+    .max(5, "La calificación no puede ser mayor a 5")
+    .default(0),
   calificacionVendedor: z
     .number()
     .min(0, "La calificación no puede ser menor a 0")
-    .max(5, "La calificación no puede ser mayor a 5"),
+    .max(5, "La calificación no puede ser mayor a 5")
+    .default(0),
   vendedor: z.string().min(1, "El vendedor no puede estar vacío"),
   genero: z.enum(["Hombre", "Mujer", "Unisex"]),
 });
@@ -191,6 +193,7 @@ export const ItemDeOrdenDetalladoSchema = z.object({
 
 // Esquemas de validacion para objetos individuales
 export type Perfume = z.infer<typeof PerfumeSchema>;
+export type PerfumeMock = z.input<typeof PerfumeSchema>;
 export type PerfumeCard = z.infer<typeof PerfumeCardSchema>;
 export type PerfumeFavorito = z.infer<typeof PerfumeFavoritoSchema>;
 export type PerfumeCarrito = z.infer<typeof PerfumeCarritoSchema>;

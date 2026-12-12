@@ -1,6 +1,6 @@
-import { Perfume } from "@/schema/perfume.schema";
+import { PerfumeMock } from "@/schema/perfume.schema";
 
-export const mockPerfumes: Perfume[] = [
+export const mockPerfumes: PerfumeMock[] = [
   {
     id: "1",
     nombre: "Chanel No. 5 Eau de Parfum",
@@ -12,8 +12,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Un clásico floral elegante con presencia sofisticada y duración prolongada.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Perfumería Central",
     genero: "Mujer",
   },
@@ -28,8 +26,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Aroma fresco y especiado con salida intensa y fondo amaderado.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Casa Dior",
     genero: "Hombre",
   },
@@ -44,8 +40,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia floral oriental con notas de jazmín, almendra y cacao.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Carolina Herrera Store",
     genero: "Mujer",
   },
@@ -59,8 +53,6 @@ export const mockPerfumes: Perfume[] = [
       "https://images.unsplash.com/photo-1675255425189-ac9da0ae7d96?q=80&w=687&auto=format&fit=crop",
     ],
     descripcion: "Aroma audaz y moderno con notas de pomelo, canela y cuero.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Paco Rabanne Official",
     genero: "Hombre",
   },
@@ -75,8 +67,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia fresca y vibrante, ideal para el uso diario. Notas florales intensas.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Versace Boutique",
     genero: "Mujer",
   },
@@ -91,8 +81,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Aroma amaderado especiado con notas de manzana, canela y madera de sándalo.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Hugo Boss Store",
     genero: "Hombre",
   },
@@ -107,8 +95,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia dulce y floral con notas de iris, jazmín y praliné.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Lancôme Official",
     genero: "Mujer",
   },
@@ -122,8 +108,6 @@ export const mockPerfumes: Perfume[] = [
       "https://images.unsplash.com/photo-1620848616916-3efaf499adcb?q=80&w=627&auto=format&fit=crop",
     ],
     descripcion: "Aroma fresco y limpio con notas de piña, papaya y almizcle.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Calvin Klein Store",
     genero: "Unisex",
   },
@@ -138,8 +122,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia intensa y misteriosa con notas de trufa negra, bergamota y orquídea.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Tom Ford Boutique",
     genero: "Unisex",
   },
@@ -154,8 +136,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia fresca y vibrante, ideal para el uso diario. Notas florales intensas.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "D&G Official",
     genero: "Mujer",
   },
@@ -170,8 +150,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia floral oriental con notas de jazmín, almendra y lavanda.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "YSL Official",
     genero: "Mujer",
   },
@@ -186,8 +164,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia oriental especiada con notas de bergamota, limón y madera de guayaco.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Armani Store",
     genero: "Hombre",
   },
@@ -201,8 +177,6 @@ export const mockPerfumes: Perfume[] = [
       "https://www.perfumerianormy.com.ar/wp-content/uploads/2016/08/212-vip_8_11zon.webp",
     ],
     descripcion: "Explosiva y vibrante, con notas de vodka, maracuyá y menta.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Perfumería Central",
     genero: "Hombre",
   },
@@ -217,8 +191,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Un bouquet floral magnífico con rosa de damasco y ylang-ylang.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Casa Dior",
     genero: "Mujer",
   },
@@ -233,8 +205,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fragancia limpia, verde y cítrica. Perfecta para cualquier género.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Calvin Klein Store",
     genero: "Unisex",
   },
@@ -248,8 +218,6 @@ export const mockPerfumes: Perfume[] = [
       "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?q=80&w=800&auto=format&fit=crop",
     ],
     descripcion: "El aroma de la victoria. Madera de guayaco y pomelo fresco.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Paco Rabanne Official",
     genero: "Hombre",
   },
@@ -264,8 +232,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Intensa, amaderada y elegante. Para el hombre que desafía las convenciones.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Chanel Boutique",
     genero: "Hombre",
   },
@@ -280,8 +246,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Pasión y deseo en una botella. Notas de menta, manzana verde y vainilla.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Versace Boutique",
     genero: "Hombre",
   },
@@ -295,8 +259,6 @@ export const mockPerfumes: Perfume[] = [
       "https://www.perfumerianormy.com.ar/wp-content/uploads/2016/10/EDT_11zon-1.webp",
     ],
     descripcion: "Una firma única y contrastante. Cuero, mandarina y violeta.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Perfumería Rouge",
     genero: "Hombre",
   },
@@ -311,8 +273,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fresca e innovadora, capta el espíritu joven y dinámico de Nueva York.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Perfumería Central",
     genero: "Mujer",
   },
@@ -327,8 +287,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Vainilla salada y mandarina verde. Una fragancia divina e irresistible.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Paco Rabanne Official",
     genero: "Mujer",
   },
@@ -343,8 +301,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Misteriosa y provocativa. Notas de granada, orquídea negra y caoba.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Calvin Klein Store",
     genero: "Mujer",
   },
@@ -359,8 +315,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Adictiva y audaz. La energía del café negro combinada con flores blancas.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "YSL Official",
     genero: "Mujer",
   },
@@ -375,8 +329,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Madera de oud, sándalo y vetiver. Exótica, ahumada y sumamente lujosa.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Tom Ford Boutique",
     genero: "Unisex",
   },
@@ -390,8 +342,6 @@ export const mockPerfumes: Perfume[] = [
       "https://www.perfumerianormy.com.ar/wp-content/uploads/2019/08/IdoleLancome.jpg",
     ],
     descripcion: "Un perfume limpio y luminoso con esencia de pétalos de rosa.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Lancôme Official",
     genero: "Mujer",
   },
@@ -405,8 +355,6 @@ export const mockPerfumes: Perfume[] = [
       "https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=800&auto=format&fit=crop",
     ],
     descripcion: "Un ramo de flores blancas radiante, cítrico y amaderado.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Armani Store",
     genero: "Mujer",
   },
@@ -421,8 +369,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Fresca y sensual. El espíritu de una mujer libre e independiente.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Chanel Boutique",
     genero: "Mujer",
   },
@@ -437,8 +383,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "El perfume del amor y la alegría, con rosas de Grasse y peonías.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Casa Dior",
     genero: "Mujer",
   },
@@ -453,8 +397,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Mágica, etérea y sensual. Con notas de cardamomo, coco y gardenia.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Versace Boutique",
     genero: "Mujer",
   },
@@ -469,8 +411,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Aroma íntimo y muy personal con notas de lavanda y almizcle blanco.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Perfumería Central",
     genero: "Unisex",
   },
@@ -485,8 +425,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Atrevida y fresca. Para el hombre que se atreve a seguir sus pasiones.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "YSL Official",
     genero: "Hombre",
   },
@@ -501,8 +439,6 @@ export const mockPerfumes: Perfume[] = [
     ],
     descripcion:
       "Compleja y cautivadora, con pimienta blanca, negra y madera de cedro.",
-    calificacionProducto: 0,
-    calificacionVendedor: 0,
     vendedor: "Carolina Herrera Store",
     genero: "Hombre",
   },

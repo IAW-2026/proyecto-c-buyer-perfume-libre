@@ -1,7 +1,7 @@
 import { EstadoOrden } from "@/lib/generated/prisma/enums";
 import { mockPerfumes } from "@/lib/mockPerfumes";
 import { prisma } from "@/lib/prisma";
-import { Perfume } from "@/schema/perfume.schema";
+import { PerfumeMock } from "@/schema/perfume.schema";
 import { faker } from "@faker-js/faker/locale/es";
 
 // Configuración de operadores logísticos y servicios
@@ -131,7 +131,7 @@ export async function seedOrdenesEItems() {
   }
 
   // 2. Agrupar productos de catálogo por vendedor para cumplir "Un vendedor por orden"
-  const perfumesPorVendedor: Record<string, Perfume[]> = {};
+  const perfumesPorVendedor: Record<string, PerfumeMock[]> = {};
   for (const perfume of mockPerfumes) {
     const vendedor = perfume.vendedor;
     if (!perfumesPorVendedor[vendedor]) {
