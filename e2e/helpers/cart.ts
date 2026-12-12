@@ -45,10 +45,7 @@ export async function limpiarCarrito(page: Page) {
   // Asegurar estado vacío confirmado y link habilitado antes de salir de /carrito
   await expect(headingVacio).toBeVisible({ timeout: 15_000 });
   await expect(linkBuscarPerfumes).toBeVisible();
-  await expect(linkBuscarPerfumes).not.toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  await expect(linkBuscarPerfumes).not.toHaveAttribute("aria-disabled", "true");
 }
 
 /**
@@ -66,4 +63,12 @@ export async function agregarProductoActualAlCarrito(page: Page) {
     timeout: 15_000,
   });
   await expect(btnAgregar).toBeEnabled({ timeout: 15_000 });
+}
+
+export async function irAlCarritoDesdeHeader(page: Page) {
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /^carrito$/i })
+    .click();
+  await expect(page).toHaveURL(/\/carrito/);
 }

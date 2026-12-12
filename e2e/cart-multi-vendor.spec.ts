@@ -4,6 +4,7 @@ import { iniciarSesionDesdeHeader } from "./helpers/auth";
 import {
   limpiarCarrito,
   agregarProductoActualAlCarrito,
+  irAlCarritoDesdeHeader,
 } from "./helpers/cart";
 
 test.describe("Caso 2: Carrito con Productos de Distintos Vendedores (Regla de Grupo)", () => {
@@ -25,8 +26,7 @@ test.describe("Caso 2: Carrito con Productos de Distintos Vendedores (Regla de G
     await agregarProductoActualAlCarrito(page);
 
     // 3. Navegar a /carrito desde el header
-    await page.getByRole("link", { name: /^carrito$/i }).click();
-    await expect(page).toHaveURL(/\/carrito/);
+    await irAlCarritoDesdeHeader(page);
 
     const avisoTexto =
       "Tenés productos de 2 vendedores distintos. Solo podés comprarle a un vendedor por orden. Seleccioná el grupo con el que querés continuar.";
