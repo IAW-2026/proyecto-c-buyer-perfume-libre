@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useState, useEffect, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
@@ -25,13 +25,16 @@ export function FiltrosOrdenes() {
   const currentEstado = searchParams.get("estado") ?? "Todos";
 
   const [termino, setTermino] = useState(currentQ);
+  const [prevQ, setPrevQ] = useState(currentQ);
 
-  useEffect(() => {
+  if (prevQ !== currentQ) {
+    setPrevQ(currentQ);
     setTermino(currentQ);
-  }, [currentQ]);
+  }
 
   const updateFiltro = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (value && value !== "Todos") {
       params.set(key, value);
@@ -39,8 +42,9 @@ export function FiltrosOrdenes() {
       params.delete(key);
     }
 
+    const query = params.toString();
     startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`);
+      router.replace(query ? `${pathname}?${query}` : pathname);
     });
   };
 

@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LoadingCompras() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 md:py-12 max-w-5xl">
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-5xl">
         {/* Skeleton de nav */}
         <Skeleton className="mb-6 h-3 w-32 bg-secondary/80 rounded-sm" />
 
@@ -20,7 +20,7 @@ export default function LoadingCompras() {
             <SkeletonOrden />
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

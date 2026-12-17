@@ -17,11 +17,9 @@ export default function StatusScreenPayment({
   return (
     <StatusScreen
       initialization={{ paymentId: paymentId }}
-      onReady={() => {
-        // console.log("Status Screen cargado");
-      }}
+      onReady={() => {}}
       onError={(error) => {
-        // console.error("Error en Status Screen:", error);
+        console.error("Error en Status Screen:", error);
       }}
     />
   );

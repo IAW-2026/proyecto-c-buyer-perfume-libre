@@ -22,17 +22,6 @@ export const COLOR_ESTADOS: Record<EstadoOrdenType, string> = {
   CANCELADO: "bg-red-100 text-red-800 hover:bg-red-100",
 };
 
-// TODO: Fix rapido
-export const COLOR_ESTADOS_STRING: Record<string, string> = {
-  PENDIENTE: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
-  PAGADO: "bg-gray-100 text-gray-800 hover:bg-gray-100",
-  "En proceso": "bg-amber-100 text-amber-800 hover:bg-amber-100",
-  Enviado: "bg-blue-100 text-blue-800 hover:bg-blue-100",
-  Entregado: "bg-green-100 text-green-800 hover:bg-green-100",
-  Cancelado: "bg-red-100 text-red-800 hover:bg-red-100",
-  Rechazado: "bg-red-100 text-red-800 hover:bg-red-100",
-};
-
 // Esquema principal del perfume, con toda la información detallada
 export const PerfumeSchema = z.object({
   id: z.string().min(1, "El ID no puede estar vacío"),
@@ -50,11 +39,13 @@ export const PerfumeSchema = z.object({
   calificacionProducto: z
     .number()
     .min(0, "La calificación no puede ser menor a 0")
-    .max(5, "La calificación no puede ser mayor a 5"),
+    .max(5, "La calificación no puede ser mayor a 5")
+    .default(0),
   calificacionVendedor: z
     .number()
     .min(0, "La calificación no puede ser menor a 0")
-    .max(5, "La calificación no puede ser mayor a 5"),
+    .max(5, "La calificación no puede ser mayor a 5")
+    .default(0),
   vendedor: z.string().min(1, "El vendedor no puede estar vacío"),
   genero: z.enum(["Hombre", "Mujer", "Unisex"]),
 });
@@ -141,6 +132,10 @@ export const OrdenDeCompraDbSchema = z.object({
       productoId: z.string(),
       precio: z.number().int().positive(),
       cantidad: z.number().int().positive().min(1),
+      nombre: z.string().nullable().optional(),
+      marca: z.string().nullable().optional(),
+      imagenUrl: z.string().nullable().optional(),
+      vendedor: z.string().nullable().optional(),
     }),
   ),
 });
@@ -198,6 +193,7 @@ export const ItemDeOrdenDetalladoSchema = z.object({
 
 // Esquemas de validacion para objetos individuales
 export type Perfume = z.infer<typeof PerfumeSchema>;
+export type PerfumeMock = z.input<typeof PerfumeSchema>;
 export type PerfumeCard = z.infer<typeof PerfumeCardSchema>;
 export type PerfumeFavorito = z.infer<typeof PerfumeFavoritoSchema>;
 export type PerfumeCarrito = z.infer<typeof PerfumeCarritoSchema>;

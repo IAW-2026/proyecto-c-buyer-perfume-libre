@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function SeccionResenasSkeleton() {
   return (
-    <div className="mt-16 lg:mt-24 pt-12 lg:pt-16 border-t border-border/40 flex justify-center">
+    <div className="mt-14 lg:mt-16 pt-12 border-t border-border/50 flex justify-center">
       <div className="w-full max-w-4xl space-y-8">
         <div className="flex items-center gap-3 border-b border-border/40 pb-4">
           <Skeleton className="h-6 w-6 rounded-full bg-secondary/60" />

@@ -1,8 +1,11 @@
 import { obtenerDatosUsuario, obtenerOrdenPorId } from "@/actions/admin";
+import { GestionEstadoOrden } from "@/components/admin/ordenes/GestionEstadoOrden";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { obtenerDetallesProductos } from "@/lib/api";
-import { formatearPrecio } from "@/lib/utils";
+import { cn, formatearPrecio, obtenerLabelEstado } from "@/lib/utils";
+import { COLOR_ESTADOS } from "@/schema/perfume.schema";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -13,6 +16,7 @@ import {
   Truck,
   User,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -39,9 +43,13 @@ export default async function AdminDetalleOrdenPage({
 
   const usuario = await obtenerDatosUsuario(orden.usuarioId);
 
-  const detallesPerfumes = await obtenerDetallesProductos(
-    orden.items.map((item: any) => item.productoId),
-  );
+  const idsSinSnapshot = orden.items
+    .filter((item) => !item.nombre || !item.imagenUrl || !item.vendedor)
+    .map((item) => item.productoId);
+  const detallesPerfumes =
+    idsSinSnapshot.length > 0
+      ? await obtenerDetallesProductos(idsSinSnapshot)
+      : [];
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
@@ -61,9 +69,20 @@ export default async function AdminDetalleOrdenPage({
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
             Centro de Control de Ventas
           </span>
-          <h1 className="text-[28px] md:text-[34px] font-normal text-foreground tracking-tight mt-1">
-            Orden #{orden.id.toUpperCase()}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3 mt-1">
+            <h1 className="text-[28px] md:text-[34px] font-normal text-foreground tracking-tight">
+              Orden #{orden.id.toUpperCase()}
+            </h1>
+            <Badge
+              variant="secondary"
+              className={cn(
+                COLOR_ESTADOS[orden.estado],
+                "uppercase tracking-widest font-bold text-[10px] rounded-sm px-2.5 py-1 border-none shadow-none",
+              )}
+            >
+              {obtenerLabelEstado(orden.estado)}
+            </Badge>
+          </div>
           <p className="text-[13px] font-light text-muted-foreground mt-1">
             Registrada el{" "}
             {format(
@@ -92,71 +111,77 @@ export default async function AdminDetalleOrdenPage({
             <DestinoCard />
           </div>
 
-          <Card className="rounded-sm border-border/60 bg-card shadow-sm overflow-hidden">
-            <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+          <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+            <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
                 <Package className="h-3.5 w-3.5 text-accent" /> Artículos y
                 Proveedores
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 divide-y divide-border/40">
-              {orden.items.map((item) => (
-                <div key={item.id} className="flex gap-5 p-5 items-center">
-                  <div className="relative w-14 shrink-0 aspect-3/4 bg-secondary rounded-sm border border-border/40 overflow-hidden flex items-center justify-center">
-                    <img
-                      src={
-                        detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.imagen || "/placeholder-image.png"
-                      }
-                      alt={
-                        detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.nombre || "Producto del catalogo"
-                      }
-                      className="h-full w-full object-cover mix-blend-multiply"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left">
-                    <div>
-                      <h4 className="font-serif text-[17px] font-normal text-foreground leading-tight">
-                        {detallesPerfumes.find(
-                          (perfume) => perfume.id === item.productoId,
-                        )?.nombre || "Producto de Catálogo"}
-                      </h4>
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-1">
-                        Vendedor:{" "}
-                        <span className="font-semibold text-accent underline underline-offset-2">
-                          {detallesPerfumes.find(
-                            (perfume) => perfume.id === item.productoId,
-                          )?.vendedor || "No proporcionado"}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Cantidad:{" "}
-                        <span className="font-medium text-foreground">
-                          {item.cantidad}
-                        </span>
-                      </p>
+              {orden.items.map((item) => {
+                const fallback = detallesPerfumes.find(
+                  (perfume) => perfume.id === item.productoId,
+                );
+                const imagenUrl =
+                  item.imagenUrl ||
+                  fallback?.imagen ||
+                  "/placeholder-image.png";
+                const nombreProducto =
+                  item.nombre || fallback?.nombre || "Producto de Catálogo";
+                const nombreVendedor =
+                  item.vendedor || fallback?.vendedor || "No proporcionado";
+
+                return (
+                  <div key={item.id} className="flex gap-5 p-5 items-center">
+                    <div className="relative w-14 shrink-0 aspect-3/4 bg-secondary rounded-sm border border-border/40 overflow-hidden flex items-center justify-center">
+                      <Image
+                        src={imagenUrl}
+                        alt={nombreProducto}
+                        width={56}
+                        height={75}
+                        className="h-full w-full object-cover mix-blend-multiply"
+                      />
                     </div>
-                    <div className="text-left sm:text-right shrink-0">
-                      <p className="text-[15px] font-semibold text-foreground tracking-tight">
-                        {formatearPrecio(item.precio * item.cantidad)}
-                      </p>
-                      {item.cantidad > 1 && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {formatearPrecio(item.precio)} c/u
+                    <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left">
+                      <div>
+                        <h4 className="font-serif text-[17px] font-normal text-foreground leading-tight">
+                          {nombreProducto}
+                        </h4>
+                        <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-1">
+                          Vendedor:{" "}
+                          <span className="font-semibold text-accent underline underline-offset-2">
+                            {nombreVendedor}
+                          </span>
                         </p>
-                      )}
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Cantidad:{" "}
+                          <span className="font-medium text-foreground">
+                            {item.cantidad}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="text-left sm:text-right shrink-0">
+                        <p className="text-[15px] font-semibold text-foreground tracking-tight">
+                          {formatearPrecio(item.precio * item.cantidad)}
+                        </p>
+                        {item.cantidad > 1 && (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatearPrecio(item.precio)} c/u
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         </div>
 
         <div className="space-y-6">
+          <GestionEstadoOrden ordenId={orden.id} estadoActual={orden.estado} />
+
           <PagoCard
             total={orden.total}
             costoEnvio={orden.costoEnvio}
@@ -179,8 +204,8 @@ export default async function AdminDetalleOrdenPage({
     email: string;
   }) {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <User className="h-3.5 w-3.5 text-accent" /> Comprador
           </CardTitle>
@@ -201,8 +226,8 @@ export default async function AdminDetalleOrdenPage({
 
   function DestinoCard() {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <Truck className="h-3.5 w-3.5 text-accent" /> Logística de Destino
           </CardTitle>
@@ -240,8 +265,8 @@ export default async function AdminDetalleOrdenPage({
     envioId: string;
   }) {
     return (
-      <Card className="rounded-sm border-border/60 bg-card shadow-sm sticky top-24 overflow-hidden">
-        <CardHeader className="py-4 px-5 bg-secondary/10 border-b border-border/40">
+      <Card className="rounded-sm border-border/60 shadow-sm overflow-hidden bg-card py-0 gap-0">
+        <CardHeader className="rounded-none bg-secondary/30 border-b border-border/40 pb-3 sm:pb-4 pt-4 sm:pt-5 px-4 sm:px-6">
           <CardTitle className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
             <CreditCard className="h-3.5 w-3.5 text-accent" /> Auditoría
             Financiera

@@ -5,22 +5,20 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Image from "next/image";
 import CalificacionEstrellas from "@/components/calificacionEstrellas";
-import { cn, formatearPrecio, generarUrl } from "@/lib/utils";
+import { formatearPrecio, generarUrl } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
 import { obtenerDetallePerfume } from "@/lib/api";
 import { Perfume } from "@/schema/perfume.schema";
 import { productoEstaEnFavoritos } from "@/actions/favoritos";
 import { BotonFavorito } from "@/components/favoritos/BotonFavorito";
 import { auth } from "@clerk/nextjs/server";
-import { BotonAgregarCarrito } from "@/components/carrito/botonAgregarCarrito";
+import ProductActionsClient from "@/components/producto/ProductActionsClient";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { obtenerResumenYResenas } from "@/actions/resumen-ia";
 import SeccionResenas from "@/components/producto/SeccionResenas";
 import { SeccionResenasSkeleton } from "@/components/producto/SeccionResenasSkeleton";
 
@@ -67,7 +65,7 @@ export default async function ProductoDetalle({
   let producto: Perfume;
   try {
     producto = await obtenerDetallePerfume(idReal);
-  } catch (error) {
+  } catch {
     return notFound();
   }
 
@@ -82,12 +80,13 @@ export default async function ProductoDetalle({
   let estaEnFavoritos = false;
 
   if (userId && idReal) {
-    estaEnFavoritos = await productoEstaEnFavoritos(idReal);
+    const favRes = await productoEstaEnFavoritos({ productoId: idReal });
+    estaEnFavoritos = favRes.success ? favRes.data : false;
   }
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
+      <div className="container mx-auto px-4 py-8 lg:py-12 max-w-6xl">
         <nav className="mb-6 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <Link href="/" className="hover:text-accent transition-colors">
             Inicio
@@ -106,10 +105,17 @@ export default async function ProductoDetalle({
           <ProductInformation producto={producto} />
         </div>
 
+        <ProductDescriptionBlock
+          descripcion={
+            producto.descripcion ||
+            "Este producto no tiene una descripción disponible en este momento."
+          }
+        />
+
         <Suspense fallback={<SeccionResenasSkeleton />}>
           <SeccionResenas productoId={producto.id} />
         </Suspense>
-      </main>
+      </div>
     </div>
   );
 }
@@ -186,16 +192,7 @@ function ProductInformation({ producto }: { producto: Perfume }) {
       </div>
 
       <div className="mt-8">
-        <ProductActions perfumeId={producto.id} />
-      </div>
-
-      <div className="mt-10">
-        <ProductDescription
-          descripcion={
-            producto.descripcion ||
-            "Descubre las notas envolventes de esta fragancia exclusiva. Una composición pensada para destacar tu personalidad en cualquier ocasión."
-          }
-        />
+        <ProductActionsClient perfumeId={producto.id} />
       </div>
     </div>
   );
@@ -220,19 +217,24 @@ function ProductEncabezado({
   );
 }
 
-async function ProductCalificacion({ calificacion }: { calificacion: number }) {
-  try {
+function ProductCalificacion({ calificacion }: { calificacion: number }) {
+  if (!calificacion || calificacion === 0) {
     return (
-      <div className="flex items-center gap-2 mt-4">
-        <CalificacionEstrellas rating={calificacion} />
-        <span className="text-[13px] font-medium text-foreground ml-1">
-          {calificacion.toFixed(1)}
-        </span>
+      <div className="flex items-center gap-2 mt-4 text-muted-foreground text-[13px]">
+        <CalificacionEstrellas rating={0} />
+        <span className="italic ml-1">Sin calificaciones</span>
       </div>
     );
-  } catch (error) {
-    return null;
   }
+
+  return (
+    <div className="flex items-center gap-2 mt-4">
+      <CalificacionEstrellas rating={calificacion} />
+      <span className="text-[13px] font-medium text-foreground ml-1">
+        {calificacion.toFixed(1)}
+      </span>
+    </div>
+  );
 }
 
 function ProductPrecio({ precio }: { precio: number }) {
@@ -245,40 +247,36 @@ function ProductPrecio({ precio }: { precio: number }) {
   );
 }
 
-async function InfoVendedor({
+function InfoVendedor({
   vendedor,
   calificacion,
 }: {
   vendedor: string;
   calificacion: number;
 }) {
-  try {
-    return (
-      <div className="flex flex-wrap items-center gap-2 mt-4">
-        <p className="text-[13px] text-muted-foreground">
-          Vendido por{" "}
-          <span className="text-foreground font-medium cursor-pointer hover:text-accent transition-colors underline underline-offset-4">
-            {vendedor}
-          </span>
-        </p>
-        <div className="flex items-center gap-1 opacity-80">
-          <span className="text-muted-foreground">|</span>
-          <CalificacionEstrellas rating={calificacion} />
-        </div>
+  return (
+    <div className="flex flex-wrap items-center gap-2 mt-4">
+      <p className="text-[13px] text-muted-foreground">
+        Vendido por{" "}
+        <span className="text-foreground font-medium cursor-pointer hover:text-accent transition-colors underline underline-offset-4">
+          {vendedor}
+        </span>
+      </p>
+      <div className="flex items-center gap-1.5 opacity-80 text-[12px] text-muted-foreground">
+        <span>|</span>
+        {calificacion > 0 ? (
+          <>
+            <CalificacionEstrellas rating={calificacion} />
+            <span className="font-medium text-foreground ml-0.5">
+              {calificacion.toFixed(1)}
+            </span>
+          </>
+        ) : (
+          <span className="italic">Sin calificar</span>
+        )}
       </div>
-    );
-  } catch (error) {
-    return (
-      <div className="mt-4">
-        <p className="text-[13px] text-muted-foreground">
-          Vendido por{" "}
-          <span className="text-foreground font-medium cursor-pointer hover:text-accent transition-colors">
-            {vendedor}
-          </span>
-        </p>
-      </div>
-    );
-  }
+    </div>
+  );
 }
 
 function ProductDetalles({
@@ -308,38 +306,29 @@ function ProductDetalles({
   );
 }
 
-function ProductActions({ perfumeId }: { perfumeId: string }) {
+function ProductDescriptionBlock({ descripcion }: { descripcion: string }) {
   return (
-    <div className="flex flex-col gap-3">
-      <Link
-        href={`/checkout/envio?items=${perfumeId}&directo=true`}
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "w-full text-[13px] uppercase tracking-wider font-semibold h-14 bg-foreground text-background hover:bg-foreground/90 transition-all rounded-sm",
-        )}
-      >
-        Comprar ahora
-      </Link>
-      <BotonAgregarCarrito
-        perfumeId={perfumeId}
-        variant="outline"
-        size="lg"
-        className="w-full text-[13px] uppercase tracking-wider font-semibold h-14 border border-border bg-transparent text-foreground hover:border-accent hover:text-accent transition-all rounded-sm"
-      />
-    </div>
-  );
-}
-
-function ProductDescription({ descripcion }: { descripcion: string }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-[11px] uppercase font-bold tracking-widest text-foreground">
-        Acerca de la fragancia
-      </h3>
-      <p className="text-[14px] text-muted-foreground/90 leading-[1.7] font-light">
-        {descripcion}
-      </p>
-    </div>
+    <section
+      aria-labelledby="acerca-fragancia-titulo"
+      className="mt-14 lg:mt-16 pt-12 border-t border-border/50 flex justify-center"
+    >
+      <div className="w-full max-w-4xl">
+        <div className="border-l-2 border-accent pl-6 sm:pl-8 py-1 space-y-3">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+            Perfil de la fragancia
+          </span>
+          <h2
+            id="acerca-fragancia-titulo"
+            className="font-serif text-[26px] md:text-[32px] font-normal text-foreground leading-tight tracking-tight"
+          >
+            Acerca de la fragancia
+          </h2>
+          <p className="text-[15px] md:text-[16px] text-foreground/80 leading-[1.85] font-light max-w-3xl">
+            {descripcion}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 

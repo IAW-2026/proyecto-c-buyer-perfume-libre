@@ -1,297 +1,252 @@
 "use server";
 
-import {
-  fetchProductoDesdeSeller,
-  generarOrdenEnvio,
-  obtenerPreciosDeProductos,
-} from "@/lib/api";
-import { EstadoOrden } from "@/lib/generated/prisma/enums";
-import { OpcionEnvio } from "@/lib/mockEnvios";
-import { prisma } from "@/lib/prisma";
-import { EstadosOrden } from "@/schema/perfume.schema";
-import { auth } from "@clerk/nextjs/server";
+import { z } from "zod";
 import { redirect } from "next/navigation";
-import { asegurarUsuario } from "./usuario";
+import { EstadoOrden } from "@/lib/generated/prisma/client";
+import { EstadosOrden } from "@/schema/perfume.schema";
+import { prisma } from "@/lib/prisma";
+import {
+  obtenerCotizacionesEnvio,
+  obtenerSnapshotsProductos,
+} from "@/lib/api";
+import { requireAdmin, requireUser } from "@/lib/auth/guards";
+import { createAuthAction } from "@/lib/errors/safe-action";
+import {
+  NotFoundError,
+  ConflictError,
+  ValidationError,
+} from "@/lib/errors/domain-errors";
+import { asegurarUsuario } from "@/lib/services/usuario";
 
-export async function iniciarProcesamientoCompra(
-  direccionId: string,
-  datosEnvio: OpcionEnvio,
-  productosIds: string[],
-  esCompraDirecta: boolean,
-) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
+/**
+ * Server Action autenticada para iniciar la compra desde el panel de checkout.
+ * Valida dirección, pertenencia, productos y métodos de envío.
+ * Crea atómicamente la OrdenCompra con snapshots descriptivos y redirige a confirmación.
+ */
+export const iniciarProcesamientoCompra = createAuthAction({
+  schema: z.object({
+    direccionId: z.string().min(1, "ID de dirección requerido"),
+    datosEnvio: z.object({
+      operador: z.string().min(1, "Operador de envío requerido"),
+      tipo_servicio: z.string().min(1, "Tipo de servicio requerido"),
+      precio: z.number().min(0, "El precio de envío no puede ser negativo").optional(),
+      demora_dias: z.number().int().optional(),
+    }),
+    productosIds: z
+      .array(z.string().min(1))
+      .min(1, "No hay productos seleccionados para comprar"),
+    esCompraDirecta: z.boolean().default(false),
+    cantidadDirecta: z
+      .number()
+      .int()
+      .min(1, "La cantidad mínima es 1")
+      .max(10, "La cantidad máxima por compra directa es 10")
+      .optional()
+      .default(1),
+  }),
+  handler: async (
+    { direccionId, datosEnvio, productosIds, esCompraDirecta, cantidadDirecta },
+    { userId },
+  ) => {
+    await asegurarUsuario(userId);
 
-  await asegurarUsuario(userId);
-
-  if (!productosIds || productosIds.length === 0) {
-    throw new Error("No hay productos seleccionados para comprar");
-  }
-
-  let itemsAProcesar: { productoId: string; cantidad: number }[] = [];
-
-  if (esCompraDirecta) {
-    itemsAProcesar = [{ productoId: productosIds[0], cantidad: 1 }];
-  } else {
-    const itemsCarrito = await prisma.carrito.findMany({
-      where: {
-        usuarioId: userId,
-        productoId: { in: productosIds },
-      },
+    // Validar que la dirección exista, esté activa y pertenezca al usuario autenticado (control IDOR)
+    const direccion = await prisma.direccion.findFirst({
+      where: { id: direccionId, usuarioId: userId, deletedAt: null },
     });
-
-    if (itemsCarrito.length === 0) {
-      throw new Error("Los productos seleccionados ya no están en el carrito");
+    if (!direccion) {
+      throw new NotFoundError("Dirección", direccionId);
     }
 
-    itemsAProcesar = itemsCarrito.map((item) => ({
-      productoId: item.productoId,
-      cantidad: item.cantidad,
-    }));
-  }
+    let itemsAProcesar: { productoId: string; cantidad: number }[] = [];
 
-  const idsProductos = itemsAProcesar.map((item) => item.productoId);
-  const preciosProductos = await obtenerPreciosDeProductos(idsProductos);
+    if (esCompraDirecta) {
+      itemsAProcesar = [
+        { productoId: productosIds[0], cantidad: cantidadDirecta },
+      ];
+    } else {
+      const itemsCarrito = await prisma.carrito.findMany({
+        where: {
+          usuarioId: userId,
+          productoId: { in: productosIds },
+        },
+      });
 
-  const obtenerPrecio = (id: string) =>
-    preciosProductos.find((p) => p.id === id)?.precio || 0;
-
-  const total =
-    itemsAProcesar.reduce((acc, item) => {
-      return acc + obtenerPrecio(item.productoId) * item.cantidad;
-    }, 0) +
-    datosEnvio.precio * 100;
-
-  let vendedorId = "vendedor_generico";
-  if (itemsAProcesar.length > 0) {
-    try {
-      const productoData = await fetchProductoDesdeSeller(
-        itemsAProcesar[0].productoId,
-      );
-      if (productoData && productoData.vendedor?.clerk_id) {
-        vendedorId = String(productoData.vendedor.clerk_id);
+      if (itemsCarrito.length === 0) {
+        throw new ConflictError(
+          "Los productos seleccionados ya no se encuentran en el carrito",
+        );
       }
-    } catch (error) {
-      console.warn(
-        "No pudimos contactar a Seller App para obtener el vendedor, usando genérico:",
-        error,
+
+      itemsAProcesar = itemsCarrito.map((item) => ({
+        productoId: item.productoId,
+        cantidad: item.cantidad,
+      }));
+    }
+
+    // Revalidar productos y capturar snapshots atómicos con Seller API o mock
+    const idsProductos = itemsAProcesar.map((item) => item.productoId);
+    const mapaSnapshots = await obtenerSnapshotsProductos(idsProductos);
+
+    for (const item of itemsAProcesar) {
+      const snapshot = mapaSnapshots.get(item.productoId);
+      if (
+        !snapshot ||
+        typeof snapshot.precioCentavos !== "number" ||
+        snapshot.precioCentavos <= 0
+      ) {
+        throw new ConflictError(
+          `El producto con ID "${item.productoId}" no tiene un precio válido disponible. Operación cancelada para proteger la integridad de la orden.`,
+        );
+      }
+    }
+
+    // Regla de negocio: un único vendedor por orden
+    const vendedoresClerk = new Set(
+      itemsAProcesar
+        .map((item) => mapaSnapshots.get(item.productoId)?.vendedorClerkId)
+        .filter((v): v is string => Boolean(v)),
+    );
+    const vendedoresNombre = new Set(
+      itemsAProcesar
+        .map((item) => mapaSnapshots.get(item.productoId)?.vendedor?.trim())
+        .filter((v): v is string => Boolean(v)),
+    );
+
+    if (vendedoresClerk.size > 1 || vendedoresNombre.size > 1) {
+      throw new ConflictError(
+        "Solo podés comprar productos de un único vendedor por orden",
       );
     }
-  }
 
-  const nuevaOrden = await prisma.ordenCompra.create({
-    data: {
-      usuarioId: userId,
-      estado: EstadosOrden.enum.PENDIENTE,
-      costoEnvio: datosEnvio.precio * 100,
-      vendedorId: vendedorId,
-      operadorEnvio: datosEnvio.operador,
-      servicioEnvio: datosEnvio.tipo_servicio,
-      demoraDias: datosEnvio.demora_dias,
-      direccionId: direccionId,
-      total: total,
-      items: {
-        create: itemsAProcesar.map((item) => ({
-          productoId: item.productoId,
-          cantidad: item.cantidad,
-          precio: obtenerPrecio(item.productoId),
-        })),
-      },
-    },
-  });
+    // Recalcular costo y método de envío exclusivamente en el servidor
+    const opcionesEnvioDisponibles = await obtenerCotizacionesEnvio(
+      direccion.codigoPostal,
+      direccion.calle,
+    );
+    const opcionEnvioValida = opcionesEnvioDisponibles.find(
+      (opcion) =>
+        opcion.operador === datosEnvio.operador &&
+        opcion.tipo_servicio === datosEnvio.tipo_servicio,
+    );
 
-  if (!esCompraDirecta) {
-    await prisma.carrito.deleteMany({
-      where: {
-        usuarioId: userId,
-        productoId: { in: productosIds },
-      },
+    if (
+      !opcionEnvioValida ||
+      typeof opcionEnvioValida.precio !== "number" ||
+      !Number.isFinite(opcionEnvioValida.precio) ||
+      opcionEnvioValida.precio < 0
+    ) {
+      throw new ValidationError(
+        "El método de envío seleccionado no es válido para la dirección de entrega",
+      );
+    }
+
+    const totalProductos = itemsAProcesar.reduce((acc, item) => {
+      const snapshot = mapaSnapshots.get(item.productoId)!;
+      return acc + snapshot.precioCentavos * item.cantidad;
+    }, 0);
+
+    const costoEnvioCentavos = Math.round(opcionEnvioValida.precio * 100);
+    const total = totalProductos + costoEnvioCentavos;
+
+    // Derivar vendedorId directamente del snapshot validado
+    const primerItemSnapshot = mapaSnapshots.get(itemsAProcesar[0].productoId);
+    const vendedorId =
+      primerItemSnapshot?.vendedorClerkId || "user_3EXlfKfNj061hH7lOCEhs7Wg7qy";
+
+    // Transacción atómica: Creación de orden con snapshots y vaciado del carrito
+    const nuevaOrden = await prisma.$transaction(async (tx) => {
+      if (!esCompraDirecta) {
+        const itemsEnCarrito = await tx.carrito.findMany({
+          where: {
+            usuarioId: userId,
+            productoId: { in: productosIds },
+          },
+        });
+
+        if (itemsEnCarrito.length === 0) {
+          throw new ConflictError(
+            "Los productos seleccionados ya no se encuentran en el carrito",
+          );
+        }
+      }
+
+      const orden = await tx.ordenCompra.create({
+        data: {
+          usuarioId: userId,
+          estado: EstadosOrden.enum.PENDIENTE,
+          costoEnvio: costoEnvioCentavos,
+          vendedorId: vendedorId,
+          operadorEnvio: opcionEnvioValida.operador,
+          servicioEnvio: opcionEnvioValida.tipo_servicio,
+          demoraDias: opcionEnvioValida.demora_dias ?? 3,
+          direccionId: direccionId,
+          total: total,
+          items: {
+            create: itemsAProcesar.map((item) => {
+              const snapshot = mapaSnapshots.get(item.productoId)!;
+              return {
+                productoId: item.productoId,
+                nombre: snapshot.nombre,
+                marca: snapshot.marca,
+                imagenUrl: snapshot.imagenUrl,
+                vendedor: snapshot.vendedor,
+                precio: snapshot.precioCentavos,
+                cantidad: item.cantidad,
+              };
+            }),
+          },
+        },
+      });
+
+      if (!esCompraDirecta) {
+        await tx.carrito.deleteMany({
+          where: {
+            usuarioId: userId,
+            productoId: { in: productosIds },
+          },
+        });
+      }
+
+      return orden;
     });
-  }
 
-  redirect(`/checkout/confirmacion?ordenId=${nuevaOrden.id}`);
-}
+    // Control de flujo oficial: rethrowIfNavigationError preservará este redirect intacto
+    redirect(`/checkout/confirmacion?ordenId=${nuevaOrden.id}`);
+  },
+});
 
 export async function obtenerOrdenDeUsuario(
   idOrden: string,
   estado: EstadoOrden | EstadoOrden[],
 ) {
-  try {
-    const { userId } = await auth();
-    if (!userId) throw new Error("No autorizado");
+  const userId = await requireUser();
 
-    const orden = await prisma.ordenCompra.findFirst({
-      where: {
-        id: idOrden,
-        usuarioId: userId,
-        estado: Array.isArray(estado) ? { in: estado } : estado,
-      },
-      include: {
-        items: true,
-      },
-    });
-
-    if (!orden) throw new Error("Orden no encontrada");
-
-    return orden;
-  } catch (error) {
-    throw new Error(`Error al obtener la orden ${error}`);
-  }
-}
-
-export async function actualizarOrden(
-  idOrden: string,
-  estado: EstadoOrden,
-  idPago?: string,
-  idEnvio?: string,
-) {
-  try {
-    await prisma.ordenCompra.update({
-      where: { id: idOrden },
-      data: {
-        estado: estado,
-        pagoId: idPago,
-        envioId: idEnvio,
-      },
-    });
-
-    return { success: true };
-  } catch (error) {
-    throw new Error(`Error al actualizar la orden ${error}`);
-  }
-}
-
-export async function obtenerOrden(idOrden: string) {
-  try {
-    const orden = await prisma.ordenCompra.findUnique({
-      where: { id: idOrden },
-      include: {
-        items: true,
-      },
-    });
-
-    if (!orden) throw new Error("Orden no encontrada");
-
-    const direccion = await prisma.direccion.findUnique({
-      where: { id: orden.direccionId },
-    });
-
-    return { ...orden, direccion };
-  } catch (error) {
-    throw new Error(`Error al obtener la orden ${error}`);
-  }
-}
-
-export async function verDetallesOrden(idOrden: string) {
-  try {
-    const orden = await prisma.ordenCompra.findFirst({
-      where: { id: idOrden },
-      select: {
-        id: true,
-        vendedorId: true,
-        total: true,
-      },
-    });
-
-    return orden;
-  } catch (error) {
-    throw new Error(`Error al obtener la orden ${error}`);
-  }
-}
-
-export async function aprobarOrden(idOrden: string, idPago: string) {
-  const orden = await obtenerOrden(idOrden);
-
-  const id_envio = await generarOrdenEnvio(
-    idOrden,
-    orden.usuarioId,
-    orden.direccion?.calle!,
-    orden.items,
-    {
-      operador: orden.operadorEnvio,
-      precio: orden.costoEnvio / 100,
-      tipo_servicio: orden.servicioEnvio,
-      demora_dias: orden.demoraDias,
+  const orden = await prisma.ordenCompra.findFirst({
+    where: {
+      id: idOrden,
+      usuarioId: userId,
+      estado: Array.isArray(estado) ? { in: estado } : estado,
     },
-  );
+    include: {
+      items: true,
+    },
+  });
 
-  await actualizarOrden(idOrden, EstadosOrden.enum.PAGADO, idPago, id_envio);
-}
+  if (!orden) {
+    throw new NotFoundError("Orden", idOrden);
+  }
 
-export async function rechazarOrden(idOrden: string, idPago: string) {
-  await actualizarOrden(
-    idOrden,
-    EstadosOrden.enum.CANCELADO,
-    idPago,
-    undefined,
-  );
+  return orden;
 }
 
 export async function vaciarCarrito(usuarioId: string) {
-  try {
-    await prisma.carrito.deleteMany({
-      where: { usuarioId },
-    });
-  } catch (error) {
-    throw new Error(`Error al vaciar el carrito ${error}`);
+  const currentUserId = await requireUser();
+  if (usuarioId !== currentUserId) {
+    await requireAdmin();
   }
-}
 
-export async function actualizarEstadoEnvio(
-  trackingId: string,
-  nuevoEstado: EstadoOrden,
-  fecha: string,
-) {
-  try {
-    const orden = await prisma.ordenCompra.update({
-      where: { envioId: trackingId },
-      data: { estado: nuevoEstado },
-    });
-  } catch (error: any) {
-    if (error.code === "P2025") {
-      throw new Error(`NOT_FOUND`);
-    }
-
-    throw new Error(`Error al actualizar el estado del envío ${error.message}`);
-  }
-}
-
-export async function obtenerItemsOrdenParaSeller(ordenId: string) {
-  try {
-    const orden = await prisma.ordenCompra.findUnique({
-      where: { id: ordenId },
-      select: {
-        usuarioId: true,
-        items: {
-          select: {
-            productoId: true,
-            cantidad: true,
-          },
-        },
-      },
-    });
-
-    if (!orden) throw new Error("NOT_FOUND");
-
-    return orden;
-  } catch (error) {
-    throw new Error(`Error al obtener los items de la orden ${error}`);
-  }
-}
-
-export async function obtenerEstadoOrden(paymentId: string) {
-  try {
-    const orden = await prisma.ordenCompra.findFirst({
-      where: {
-        id: paymentId,
-      },
-      select: {
-        estado: true,
-      },
-    });
-
-    return orden;
-  } catch (error) {
-    throw new Error(`Error al obtener el estado de la orden ${error}`);
-  }
+  await prisma.carrito.deleteMany({
+    where: { usuarioId },
+  });
 }

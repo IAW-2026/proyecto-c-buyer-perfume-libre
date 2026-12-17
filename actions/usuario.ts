@@ -3,33 +3,12 @@
 import { RolUsuario } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { auth, clerkClient } from "@clerk/nextjs/server";
-
-export async function asegurarUsuario(userId: string) {
-  try {
-    return await prisma.usuario.upsert({
-      where: { id: userId },
-      update: {},
-      create: {
-        id: userId,
-        rol: RolUsuario.USER,
-      },
-    });
-  } catch (error) {
-    console.error("Error en asegurarUsuario:", error);
-    return await prisma.usuario.findUnique({
-      where: { id: userId },
-    });
-  }
-}
+import { requireAdmin, requireUser } from "@/lib/auth/guards";
+import { asegurarUsuario } from "@/lib/services/usuario";
 
 export async function sincronizarUsuario() {
   try {
-    const { userId } = await auth();
-
-    if (!userId) {
-      throw new Error("Usuario no autenticado");
-    }
-
+    const userId = await requireUser();
     await asegurarUsuario(userId);
   } catch (error) {
     console.error("Error al sincronizar el usuario:", error);
@@ -38,6 +17,7 @@ export async function sincronizarUsuario() {
 }
 
 export async function actualizarRol(usuarioId: string, nuevoRol: RolUsuario) {
+  await requireAdmin();
   try {
     await prisma.usuario.upsert({
       where: { id: usuarioId },
@@ -79,7 +59,7 @@ export async function obtenerRolUsuario() {
     });
 
     return rolUsuario;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

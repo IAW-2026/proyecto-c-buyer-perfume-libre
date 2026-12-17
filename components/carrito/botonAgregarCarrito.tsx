@@ -10,11 +10,29 @@ import { toast } from "sonner";
 
 type BotonAgregarCarritoProps = {
   perfumeId: string;
+  cantidad?: number;
   soloIconoMobile?: boolean;
 } & Pick<ComponentProps<typeof Button>, "className" | "variant" | "size">;
 
+function notificarResultadoAgregarCarrito(
+  res: Awaited<ReturnType<typeof agregarAlCarrito>>,
+) {
+  if (res.success) {
+    if (res.data.yaEnCarrito) {
+      toast.info("Este producto ya está en tu carrito");
+    } else {
+      toast.success("¡Agregado al carrito!");
+    }
+  } else {
+    toast.error("No se pudo agregar al carrito", {
+      description: res.error.message,
+    });
+  }
+}
+
 export function BotonAgregarCarrito({
   perfumeId,
+  cantidad = 1,
   className,
   variant,
   size,
@@ -32,9 +50,9 @@ export function BotonAgregarCarrito({
       if (agregarPendiente === perfumeId) {
         localStorage.removeItem("intencionAgregarCarrito");
 
-        agregarAlCarrito(perfumeId)
-          .then(() => toast.success("¡Agregado al carrito!"))
-          .catch((err) => {
+        agregarAlCarrito({ productoId: perfumeId })
+          .then(notificarResultadoAgregarCarrito)
+          .catch(() => {
             toast.error("Hubo un problema al guardar tu producto.");
           });
       }
@@ -53,9 +71,9 @@ export function BotonAgregarCarrito({
 
     startTransition(async () => {
       try {
-        await agregarAlCarrito(perfumeId);
-        toast.success("¡Agregado al carrito!");
-      } catch (error) {
+        const res = await agregarAlCarrito({ productoId: perfumeId, cantidad });
+        notificarResultadoAgregarCarrito(res);
+      } catch {
         toast.error("No se pudo agregar al carrito", {
           description: "Por favor, intentá nuevamente en unos minutos.",
         });
