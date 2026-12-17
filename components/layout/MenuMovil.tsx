@@ -3,6 +3,7 @@
 import { SignInButton, UserButton } from "@clerk/nextjs";
 import {
   Heart,
+  Home,
   LayoutDashboard,
   Loader2,
   LucideIcon,
@@ -27,11 +28,15 @@ import { useOptimisticAuth } from "./useOptimisticAuth";
 interface MenuMovilProps {
   initialSignedIn: boolean;
   initialAdmin: boolean;
+  initialCartCount?: number;
+  initialFavCount?: number;
 }
 
 export default function MenuMovil({
   initialSignedIn,
   initialAdmin,
+  initialCartCount = 0,
+  initialFavCount = 0,
 }: MenuMovilProps) {
   const { signedIn, esAdmin, isSigningOut } = useOptimisticAuth(
     initialSignedIn,
@@ -63,6 +68,15 @@ export default function MenuMovil({
         </SheetHeader>
 
         <div className="flex flex-col gap-1">
+          <div className="pb-3 mb-2 border-b border-border/40">
+            <MobileMenuLink
+              href="/"
+              icon={Home}
+              label="Inicio"
+              disabled={isSigningOut}
+            />
+          </div>
+
           {isSigningOut ? (
             <Button
               disabled
@@ -99,12 +113,14 @@ export default function MenuMovil({
                 href="/favoritos"
                 icon={Heart}
                 label="Lista de Deseos"
+                count={initialFavCount}
                 disabled={isSigningOut}
               />
               <MobileMenuLink
                 href="/carrito"
                 icon={ShoppingCart}
-                label="Bolsa de Compras"
+                label="Carrito"
+                count={initialCartCount}
                 disabled={isSigningOut}
               />
             </div>
@@ -127,11 +143,13 @@ function MobileMenuLink({
   href,
   icon: Icon,
   label,
+  count = 0,
   disabled = false,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
+  count?: number;
   disabled?: boolean;
 }) {
   return (
@@ -145,12 +163,19 @@ function MobileMenuLink({
             if (disabled) e.preventDefault();
           }}
           className={cn(
-            "flex items-center gap-4 p-3.5 rounded-sm hover:bg-secondary/10 transition-colors text-foreground",
+            "flex items-center justify-between gap-4 p-3.5 rounded-sm hover:bg-secondary/10 transition-colors text-foreground",
             disabled && "pointer-events-none opacity-50",
           )}
         >
-          <Icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
-          <span className="font-medium text-[14px]">{label}</span>
+          <span className="flex items-center gap-4">
+            <Icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+            <span className="font-medium text-[14px]">{label}</span>
+          </span>
+          {count > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground text-[11px] font-semibold">
+              {count > 99 ? "99+" : count}
+            </span>
+          )}
         </Link>
       }
       nativeButton={false}

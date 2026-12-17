@@ -2,25 +2,10 @@ import Link from "next/link";
 
 export default function SiteBrand() {
   return (
-    <Link href="/" style={{ textDecoration: "none", flexShrink: 0 }}>
-      <span
-        style={{
-          fontFamily: "'Playfair Display', serif",
-          fontSize: "22px",
-          color: "#1a1a1a",
-          letterSpacing: "-0.01em",
-          fontWeight: 500,
-        }}
-      >
+    <Link href="/" className="shrink-0 no-underline">
+      <span className="font-serif text-[22px] font-medium tracking-[-0.01em] text-foreground">
         Perfume{" "}
-        <em
-          style={{
-            color: "#85642f",
-            fontStyle: "italic",
-          }}
-        >
-          Libre
-        </em>
+        <em className="italic text-[#85642f] dark:text-accent">Libre</em>
       </span>
     </Link>
   );

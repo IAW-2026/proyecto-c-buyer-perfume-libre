@@ -395,5 +395,67 @@ describe("actions/checkout.ts - Flujo de Compra, IDOR y Transaccionalidad", () =
       expect(prismaMock.carrito.deleteMany).not.toHaveBeenCalled();
       expect(prismaMock.ordenCompra.create).toHaveBeenCalled();
     });
+
+    it("en compra directa respeta cantidadDirecta seleccionada (por ej. 3) al calcular total y crear items", async () => {
+      const userId = "comprador_directo_multi";
+      mockUser(userId);
+
+      prismaMock.direccion.findFirst.mockResolvedValue(
+        crearDireccionFixture({ id: "dir_test_123", usuarioId: userId }),
+      );
+
+      const snapshot = crearSnapshotProductoFixture({
+        id: "prod_sauvage_100",
+        precioCentavos: 18500000, // $185.000 por unidad
+      });
+      const mapa = new Map();
+      mapa.set("prod_sauvage_100", snapshot);
+      mockObtenerSnapshotsProductos.mockResolvedValue(mapa);
+
+      prismaMock.ordenCompra.create.mockResolvedValue({
+        id: "orden_directa_3",
+      });
+
+      await expect(
+        iniciarProcesamientoCompra({
+          ...inputCheckoutValido,
+          esCompraDirecta: true,
+          cantidadDirecta: 3,
+        }),
+      ).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(prismaMock.carrito.findMany).not.toHaveBeenCalled();
+      expect(prismaMock.carrito.deleteMany).not.toHaveBeenCalled();
+      expect(prismaMock.ordenCompra.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            total: 18500000 * 3 + 350000,
+            items: {
+              create: [
+                expect.objectContaining({
+                  productoId: "prod_sauvage_100",
+                  precio: 18500000,
+                  cantidad: 3,
+                }),
+              ],
+            },
+          }),
+        }),
+      );
+    });
+
+    it("rechaza cantidadDirecta menor a 1 en compra directa", async () => {
+      mockUser("comprador_directo_invalido");
+
+      const res = await iniciarProcesamientoCompra({
+        ...inputCheckoutValido,
+        esCompraDirecta: true,
+        cantidadDirecta: 0,
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.error?.code).toBe("VALIDATION_ERROR");
+      expect(prismaMock.ordenCompra.create).not.toHaveBeenCalled();
+    });
   });
 });

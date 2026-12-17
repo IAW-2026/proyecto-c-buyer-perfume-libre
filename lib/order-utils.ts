@@ -13,6 +13,13 @@ export function calcularTotalProductos(items: itemsDeOrdenDb): number {
   return items.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
 }
 
+export function parsearCantidadDirecta(valor?: string): number {
+  if (!valor) return 1;
+  const parsed = Number(valor);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return Math.min(parsed, 10);
+}
+
 export function obtenerLabelEstado(estado: EstadoOrdenType): string {
   switch (estado) {
     case EstadosOrden.enum.PENDIENTE:

@@ -19,7 +19,7 @@ export default function ProductosResumen({
             <ShoppingBag className="w-4 h-4 text-accent" />
             Artículos en la orden
           </CardTitle>
-          <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.08em] font-bold text-muted-foreground bg-background px-2 py-0.5 rounded-sm border border-border/60">
+          <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground tabular-nums">
             {items.length} {items.length === 1 ? "artículo" : "artículos"}
           </span>
         </div>
@@ -65,11 +65,11 @@ export default function ProductosResumen({
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-[14px] sm:text-[16px] font-semibold tracking-[-0.02em] text-foreground">
+                      <p className="text-[14px] sm:text-[16px] font-semibold tracking-[-0.02em] text-foreground tabular-nums">
                         {formatearPrecio(item.precio * item.cantidad)}
                       </p>
                       {item.cantidad > 1 && (
-                        <p className="text-[9px] sm:text-[11px] text-muted-foreground mt-0.5 uppercase tracking-wide">
+                        <p className="text-[9px] sm:text-[11px] text-muted-foreground mt-0.5 uppercase tracking-wide tabular-nums">
                           {formatearPrecio(item.precio)} c/u
                         </p>
                       )}

@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { calcularTotalProductos, obtenerLabelEstado } from "../order-utils";
+import {
+  calcularTotalProductos,
+  obtenerLabelEstado,
+  parsearCantidadDirecta,
+} from "../order-utils";
 import { EstadosOrden } from "@/schema/perfume.schema";
 
 describe("lib/order-utils.ts - Utilidades de órdenes y estados", () => {
@@ -69,6 +73,23 @@ describe("lib/order-utils.ts - Utilidades de órdenes y estados", () => {
     it("retorna el mismo valor como fallback ante un estado inesperado", () => {
       // @ts-expect-error probando valor arbitrario no contemplado en el enum
       expect(obtenerLabelEstado("DESCONOCIDO")).toBe("DESCONOCIDO");
+    });
+  });
+
+  describe("parsearCantidadDirecta", () => {
+    it("retorna 1 cuando no se envía valor o es inválido", () => {
+      expect(parsearCantidadDirecta(undefined)).toBe(1);
+      expect(parsearCantidadDirecta("")).toBe(1);
+      expect(parsearCantidadDirecta("0")).toBe(1);
+      expect(parsearCantidadDirecta("-3")).toBe(1);
+      expect(parsearCantidadDirecta("2.5")).toBe(1);
+      expect(parsearCantidadDirecta("abc")).toBe(1);
+    });
+
+    it("retorna la cantidad entera válida y limita al máximo permitido (10)", () => {
+      expect(parsearCantidadDirecta("3")).toBe(3);
+      expect(parsearCantidadDirecta("10")).toBe(10);
+      expect(parsearCantidadDirecta("25")).toBe(10);
     });
   });
 });

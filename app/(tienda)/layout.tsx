@@ -1,4 +1,5 @@
 import Header from "@/components/layout/header";
+import Footer from "@/components/layout/Footer";
 
 export default function TiendaLayout({
   children,
@@ -10,6 +11,8 @@ export default function TiendaLayout({
       <Header />
 
       <main id="main-content" className="flex-1 flex flex-col">{children}</main>
+
+      <Footer />
     </div>
   );
 }

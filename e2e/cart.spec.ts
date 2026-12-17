@@ -4,6 +4,7 @@ import { iniciarSesionDesdeHeader } from "./helpers/auth";
 import {
   limpiarCarrito,
   agregarProductoActualAlCarrito,
+  irAlCarritoDesdeHeader,
 } from "./helpers/cart";
 
 test.describe("Caso 1: Navegación de Catálogo y Agregar al Carrito (Con Sesión)", () => {
@@ -48,8 +49,7 @@ test.describe("Caso 1: Navegación de Catálogo y Agregar al Carrito (Con Sesió
     await agregarProductoActualAlCarrito(page);
 
     // 6. Ir a /carrito haciendo clic en el link del header
-    await page.getByRole("link", { name: /^carrito$/i }).click();
-    await expect(page).toHaveURL(/\/carrito/);
+    await irAlCarritoDesdeHeader(page);
 
     // Resultado esperado en /carrito
     const verificarEstadoCarrito = async () => {
@@ -75,7 +75,9 @@ test.describe("Caso 1: Navegación de Catálogo y Agregar al Carrito (Con Sesió
       await expect(
         page.getByRole("heading", { name: /resumen de compra/i }),
       ).toBeVisible();
-      await expect(page.getByText(/^subtotal$/i)).toBeVisible();
+      await expect(
+        page.getByText(/^subtotal$/i).filter({ visible: true }),
+      ).toBeVisible();
       const linkContinuar = page.getByRole("link", {
         name: /continuar compra/i,
       });

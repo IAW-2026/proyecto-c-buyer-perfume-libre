@@ -36,9 +36,16 @@ export const iniciarProcesamientoCompra = createAuthAction({
       .array(z.string().min(1))
       .min(1, "No hay productos seleccionados para comprar"),
     esCompraDirecta: z.boolean().default(false),
+    cantidadDirecta: z
+      .number()
+      .int()
+      .min(1, "La cantidad mínima es 1")
+      .max(10, "La cantidad máxima por compra directa es 10")
+      .optional()
+      .default(1),
   }),
   handler: async (
-    { direccionId, datosEnvio, productosIds, esCompraDirecta },
+    { direccionId, datosEnvio, productosIds, esCompraDirecta, cantidadDirecta },
     { userId },
   ) => {
     await asegurarUsuario(userId);
@@ -54,7 +61,9 @@ export const iniciarProcesamientoCompra = createAuthAction({
     let itemsAProcesar: { productoId: string; cantidad: number }[] = [];
 
     if (esCompraDirecta) {
-      itemsAProcesar = [{ productoId: productosIds[0], cantidad: 1 }];
+      itemsAProcesar = [
+        { productoId: productosIds[0], cantidad: cantidadDirecta },
+      ];
     } else {
       const itemsCarrito = await prisma.carrito.findMany({
         where: {

@@ -11,6 +11,7 @@ import {
   PerfumeComprado,
   PerfumeCompradosSchema,
   PerfumesSchema,
+  EstadosOrden,
 } from "@/schema/perfume.schema";
 import { mockPerfumes } from "./mockPerfumes";
 import { z } from "zod";
@@ -38,8 +39,25 @@ export interface FiltrosCatalogo {
   tamano?: string | string[];
   precioMin?: string | string[];
   precioMax?: string | string[];
+  orden?: string | string[];
   page: number;
   limit: number;
+}
+
+function ordenarItemsCatalogo<
+  T extends { precio: number; calificacion: number },
+>(items: T[], orden?: string | string[]): T[] {
+  const ordenStr = Array.isArray(orden) ? orden[0] : orden;
+  if (ordenStr === "precio_asc") {
+    return [...items].sort((a, b) => a.precio - b.precio);
+  }
+  if (ordenStr === "precio_desc") {
+    return [...items].sort((a, b) => b.precio - a.precio);
+  }
+  if (ordenStr === "calificacion") {
+    return [...items].sort((a, b) => b.calificacion - a.calificacion);
+  }
+  return items;
 }
 
 export async function obtenerCatalogo(
@@ -58,7 +76,7 @@ async function obtenerCatalogoReal(
   filtros: FiltrosCatalogo,
 ): Promise<{ items: PerfumeCard[]; total: number }> {
   try {
-    const { q, marca, genero, precioMin, precioMax, page, limit } =
+    const { q, marca, genero, precioMin, precioMax, orden, page, limit } =
       filtros;
 
     const categorias: string[] = [];
@@ -125,6 +143,8 @@ async function obtenerCatalogoReal(
       );
     }
 
+    itemsMapeados = ordenarItemsCatalogo(itemsMapeados, orden);
+
     return {
       items: itemsMapeados,
       total: data.total || 0,
@@ -138,7 +158,7 @@ async function obtenerCatalogoReal(
 async function obtenerCatalogoMock(
   filtros: FiltrosCatalogo,
 ): Promise<{ items: PerfumeCard[]; total: number }> {
-  const { q, marca, genero, tamano, precioMin, precioMax, page, limit } =
+  const { q, marca, genero, tamano, precioMin, precioMax, orden, page, limit } =
     filtros;
 
   let resultado = [...mockPerfumes];
@@ -184,14 +204,13 @@ async function obtenerCatalogoMock(
   const inicio = (page - 1) * limit;
   const fin = inicio + limit;
 
-  const items = validarTipo(resultado, PerfumeCardsSchema);
-  const itemsPagina = items.slice(inicio, fin);
+  let items = validarTipo(resultado, PerfumeCardsSchema);
 
   try {
-    const idsPagina = itemsPagina.map((item) => item.id);
+    const idsTodos = items.map((item) => item.id);
     const calificacionesDb = await prisma.resenaProducto.groupBy({
       by: ["productoId"],
-      where: { productoId: { in: idsPagina } },
+      where: { productoId: { in: idsTodos } },
       _avg: { puntuacion: true },
     });
 
@@ -202,15 +221,18 @@ async function obtenerCatalogoMock(
       ]),
     );
 
-    const itemsEnriquecidos = itemsPagina.map((item) => ({
+    items = items.map((item) => ({
       ...item,
       calificacion: ratingMap.get(item.id) ?? 0,
     }));
-
-    return { items: itemsEnriquecidos, total };
   } catch {
-    return { items: itemsPagina, total };
+    // Mantener calificaciones base si falla la consulta de reseñas
   }
+
+  const itemsOrdenados = ordenarItemsCatalogo(items, orden);
+  const itemsPagina = itemsOrdenados.slice(inicio, fin);
+
+  return { items: itemsPagina, total };
 }
 
 export async function obtenerDetallePerfume(id: string): Promise<Perfume> {
@@ -224,6 +246,81 @@ export async function obtenerDetallePerfume(id: string): Promise<Perfume> {
   }
 
   return enriquecerConCalificacionesDb(perfume);
+}
+
+export interface PerfumeDestacadoHero {
+  id: string;
+  nombre: string;
+  marca: string;
+  imagenUrl: string;
+  precio: number;
+  esMasVendido: boolean;
+}
+
+export async function obtenerPerfumeMasComprado(): Promise<PerfumeDestacadoHero | null> {
+  try {
+    const topVentas = await prisma.itemOrdenCompra.groupBy({
+      by: ["productoId"],
+      where: {
+        ordenCompra: {
+          estado: {
+            in: [
+              EstadosOrden.enum.PAGADO,
+              EstadosOrden.enum.PREPARANDO,
+              EstadosOrden.enum.EN_TRANSITO,
+              EstadosOrden.enum.ENTREGADO,
+            ],
+          },
+        },
+      },
+      _sum: { cantidad: true },
+      orderBy: { _sum: { cantidad: "desc" } },
+      take: 5,
+    });
+
+    for (const venta of topVentas) {
+      try {
+        const detalle = await obtenerDetallePerfume(venta.productoId);
+        if (detalle && detalle.imagenesUrl[0]) {
+          return {
+            id: detalle.id,
+            nombre: detalle.nombre,
+            marca: detalle.marca,
+            imagenUrl: detalle.imagenesUrl[0],
+            precio: detalle.precio,
+            esMasVendido: true,
+          };
+        }
+      } catch {
+        // Si un producto histórico dejó de estar disponible, probamos el siguiente
+      }
+    }
+  } catch {
+    // Fallback al catálogo si falla la consulta de ventas
+  }
+
+  try {
+    const { items } = await obtenerCatalogo({
+      orden: "calificacion",
+      page: 1,
+      limit: 1,
+    });
+    const primero = items[0];
+    if (primero) {
+      return {
+        id: primero.id,
+        nombre: primero.nombre,
+        marca: primero.marca,
+        imagenUrl: primero.imagenUrl,
+        precio: primero.precio,
+        esMasVendido: false,
+      };
+    }
+  } catch {
+    // Sin conexión al catálogo: HeroBanner usará la imagen editorial de respaldo
+  }
+
+  return null;
 }
 
 async function enriquecerConCalificacionesDb(

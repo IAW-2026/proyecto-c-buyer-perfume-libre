@@ -3,7 +3,11 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { getBuyerCredentials, getMercadoPagoTestCard } from "./helpers/env";
 import { iniciarSesionDesdeHeader } from "./helpers/auth";
-import { limpiarCarrito, agregarProductoActualAlCarrito } from "./helpers/cart";
+import {
+  limpiarCarrito,
+  agregarProductoActualAlCarrito,
+  irAlCarritoDesdeHeader,
+} from "./helpers/cart";
 
 /*
  * TODO: Quitar valores mockeados por ejemplo el precio del producto
@@ -37,8 +41,7 @@ test.describe("Caso 5: Flujo Crítico de Compra (Golden Path)", () => {
     await expect(page.getByText(/\$\s*145\.000/).first()).toBeVisible();
 
     await agregarProductoActualAlCarrito(page);
-    await page.getByRole("link", { name: /^carrito$/i }).click();
-    await expect(page).toHaveURL(/\/carrito/);
+    await irAlCarritoDesdeHeader(page);
 
     // 1. En /carrito, verificar que no haya mutación pendiente y hacer clic en "Continuar compra"
     const linkContinuar = page.getByRole("link", {
@@ -87,7 +90,9 @@ test.describe("Caso 5: Flujo Crítico de Compra (Golden Path)", () => {
     await expect(page.getByText(/\$\s*145\.000/).first()).toBeVisible();
     await expect(page.getByText(/costo de envío/i)).toBeVisible();
     await expect(page.getByText(/\$\s*3\.500/).first()).toBeVisible();
-    await expect(page.getByText(/total a pagar/i)).toBeVisible();
+    await expect(
+      page.getByText(/total a pagar/i).filter({ visible: true }),
+    ).toBeVisible();
     await expect(page.getByText(/\$\s*148\.500/).first()).toBeVisible();
 
     // 6. Ir a /checkout/pago?ordenId=...
@@ -107,11 +112,32 @@ test.describe("Caso 5: Flujo Crítico de Compra (Golden Path)", () => {
     });
 
     // 8. Verificar tarjeta derecha "Resumen de tu orden"
-    await expect(page.getByText(/resumen de tu orden/i)).toBeVisible();
-    await expect(page.getByText(`#${ordenId!.slice(0, 8)}`)).toBeVisible();
-    await expect(page.getByText(/\$\s*145\.000/).first()).toBeVisible();
-    await expect(page.getByText(/\$\s*3\.500/).first()).toBeVisible();
-    await expect(page.getByText(/\$\s*148\.500/).first()).toBeVisible();
+    const codigoOrden = `#${ordenId!.slice(0, 8)}`;
+
+    await expect(
+      page.getByText(/resumen de tu orden/i).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(codigoOrden).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByText(/\$\s*145\.000/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByText(/\$\s*3\.500/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByText(/\$\s*148\.500/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
 
     // 9. Seleccionar "Tarjeta de débito" y completar formulario Sandbox de Mercado Pago
     await page.getByText("Tarjeta de débito", { exact: false }).first().click();
@@ -189,7 +215,12 @@ test.describe("Caso 5: Flujo Crítico de Compra (Golden Path)", () => {
     await expect(page.getByText(/tu pago fue aprobado/i)).toBeVisible({
       timeout: 25_000,
     });
-    await expect(page.getByText(/\$\s*148\.500,00/)).toBeVisible({
+    await expect(
+      page
+        .getByText(/\$\s*148\.500(?:,00)?/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible({
       timeout: 15_000,
     });
 

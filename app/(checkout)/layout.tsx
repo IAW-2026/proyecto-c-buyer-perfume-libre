@@ -1,4 +1,5 @@
 import HeaderCheckout from "@/components/layout/HeaderCheckout";
+import Footer from "@/components/layout/Footer";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export default function CheckoutLayout({
       <HeaderCheckout />
 
       <main id="main-content" className="flex-1 flex flex-col">{children}</main>
+
+      <Footer variant="compact" />
     </div>
   );
 }

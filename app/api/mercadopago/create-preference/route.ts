@@ -49,7 +49,10 @@ export async function POST(request: Request) {
     // 3. Buscar orden y verificar pertenencia y estado pendiente (401/403/404 diferenciados)
     const verif = await verificarOrdenParaPago(ordenId, userId);
     if (!verif.success) {
-      return NextResponse.json({ error: verif.error }, { status: verif.status });
+      return NextResponse.json(
+        { error: verif.error, yaPagada: verif.status === 409 },
+        { status: verif.status },
+      );
     }
 
     const orden = verif.orden;

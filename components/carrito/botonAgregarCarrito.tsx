@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 type BotonAgregarCarritoProps = {
   perfumeId: string;
+  cantidad?: number;
   soloIconoMobile?: boolean;
 } & Pick<ComponentProps<typeof Button>, "className" | "variant" | "size">;
 
@@ -31,6 +32,7 @@ function notificarResultadoAgregarCarrito(
 
 export function BotonAgregarCarrito({
   perfumeId,
+  cantidad = 1,
   className,
   variant,
   size,
@@ -69,7 +71,7 @@ export function BotonAgregarCarrito({
 
     startTransition(async () => {
       try {
-        const res = await agregarAlCarrito({ productoId: perfumeId });
+        const res = await agregarAlCarrito({ productoId: perfumeId, cantidad });
         notificarResultadoAgregarCarrito(res);
       } catch {
         toast.error("No se pudo agregar al carrito", {

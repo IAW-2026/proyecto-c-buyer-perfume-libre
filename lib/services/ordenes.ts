@@ -371,3 +371,34 @@ export async function obtenerEstadoOrdenDeUsuario(
     },
   });
 }
+
+export async function obtenerResumenOrdenResultado(
+  ordenId: string,
+  usuarioId: string,
+) {
+  return await prisma.ordenCompra.findFirst({
+    where: {
+      id: ordenId,
+      usuarioId,
+    },
+    select: {
+      id: true,
+      estado: true,
+      total: true,
+      costoEnvio: true,
+      operadorEnvio: true,
+      servicioEnvio: true,
+      pagoId: true,
+      items: {
+        select: {
+          id: true,
+          productoId: true,
+          nombre: true,
+          marca: true,
+          precio: true,
+          cantidad: true,
+        },
+      },
+    },
+  });
+}

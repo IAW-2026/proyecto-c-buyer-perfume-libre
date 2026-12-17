@@ -34,7 +34,7 @@ export default function ProductCardCarrito({
           nombre={producto.nombre}
         />
 
-        <div className="flex flex-col flex-1 justify-between p-3 sm:p-6 w-full min-w-0">
+        <div className="flex flex-col flex-1 justify-between p-3.5 sm:p-6 w-full min-w-0">
           <ProductoDetalles
             idProducto={producto.id}
             nombreProducto={producto.nombre}
@@ -114,11 +114,11 @@ function ProductoDetalles({
             estaProcesando && "pointer-events-none",
           )}
         >
-          <h3 className="font-serif text-[15px] sm:text-[20px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
+          <h3 className="font-serif text-[16px] sm:text-[20px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
             {nombreProducto}
           </h3>
         </Link>
-        <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-muted-foreground mt-1 sm:mt-1.5 truncate">
+        <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground mt-1 sm:mt-1.5 truncate">
           Vendido por:{" "}
           <span className="font-semibold text-foreground/80 underline underline-offset-4 cursor-pointer hover:text-accent transition-colors">
             {vendedor}
@@ -167,7 +167,7 @@ function SelectorDeCantidad({
       >
         <Minus className="h-3 w-3" />
       </Button>
-      <span className="w-7 sm:w-9 text-center text-xs font-semibold text-foreground">
+      <span className="w-7 sm:w-9 text-center text-xs font-semibold text-foreground tabular-nums">
         {cantidad}
       </span>
       <Button
@@ -193,7 +193,7 @@ function ProductPrecio({
 }) {
   return (
     <div className="text-right shrink-0">
-      <span className="text-[15px] sm:text-[18px] font-semibold tracking-[-0.02em] text-foreground">
+      <span className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-foreground tabular-nums">
         {formatearPrecio(precio * cantidad)}
       </span>
     </div>
