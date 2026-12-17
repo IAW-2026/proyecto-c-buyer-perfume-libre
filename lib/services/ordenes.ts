@@ -149,15 +149,9 @@ export async function aprobarOrden(
 
   if (ordenActual.estado === EstadoOrden.PAGADO) {
     if (ordenActual.envioId) {
-      console.log(
-        `[aprobarOrden] Orden ${idOrden} ya está PAGADA y con envío (${ordenActual.envioId}). Operación idempotente.`,
-      );
       return { success: true, yaProcesada: true, envioId: ordenActual.envioId };
     }
 
-    console.log(
-      `[aprobarOrden] Orden ${idOrden} está PAGADA pero pendiente de envío. Generando envío...`,
-    );
     const orden = await obtenerOrdenParaEnvio(idOrden);
     const calle = orden.direccion?.calle || "";
 

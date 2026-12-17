@@ -776,7 +776,10 @@ export async function generarOrdenEnvio(
   id_orden: string,
   id_comprador: string,
   direccion_entrega: string,
-  items: Array<{ productoId: string; cantidad: number; precio: number } | Record<string, unknown>>,
+  items: Array<
+    | { productoId: string; cantidad: number; precio: number }
+    | Record<string, unknown>
+  >,
   servicio_elegido: Record<string, unknown>,
 ) {
   const usarApiReal = process.env.USE_REAL_API === "true";
@@ -798,7 +801,10 @@ async function generarOrdenEnvioReal(
   id_orden: string,
   id_comprador: string,
   direccion_entrega: string,
-  items: Array<{ productoId: string; cantidad: number; precio: number } | Record<string, unknown>>,
+  items: Array<
+    | { productoId: string; cantidad: number; precio: number }
+    | Record<string, unknown>
+  >,
   servicio_elegido: Record<string, unknown>,
 ) {
   try {
@@ -907,7 +913,6 @@ export async function fetchProductoDesdeSeller(id: string) {
 
 export async function obtenerAccessTokenVendedor(idVendedor: string) {
   const usarApiReal = process.env.USE_REAL_API === "true";
-  console.log("Obteniendo access token para vendedor:", idVendedor);
   if (usarApiReal) {
     return obtenerAccessTokenVendedorReal(idVendedor);
   } else {
@@ -920,7 +925,6 @@ async function obtenerAccessTokenVendedorReal(idVendedor: string) {
 }
 
 async function obtenerAccessTokenVendedorMock() {
-  console.log("Usando access token mock para vendedor");
   return process.env.MP_ACCESS_TOKEN!;
 }
 
