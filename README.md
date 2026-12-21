@@ -28,7 +28,7 @@ Haga clic en **"Ingresar"** en el Header e inicie sesión con alguna de las cuen
 - **Email:** `admin+clerk_test@iaw.com`
 - **Contraseña:** `iawuser#`
 
-> **Modificación de roles:** La gestión y cambio de roles de usuario se realiza desde la aplicación **Control Panel** en: `https://<URL_CONTROL_PANEL>`
+> **Modificación de roles:** La gestión y cambio de roles de usuario se realiza desde la aplicación **Control Panel** en: `https://control-plane-perfume-libre.vercel.app//usuarios`
 
 ---
 
