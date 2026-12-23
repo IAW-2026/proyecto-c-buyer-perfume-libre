@@ -14,33 +14,31 @@ export async function GET(
     const { id } = await params;
     const usuario = await prisma.usuario.findUnique({
       where: { id },
-      include: {
-        compras: true,
-        direcciones: true,
+      select: {
+        id: true,
+        deletedAt: true,
+        _count: {
+          select: {
+            compras: true,
+            direcciones: {
+              where: { deletedAt: null },
+            },
+          },
+        },
       },
     });
 
-    if (!usuario) {
+    if (!usuario || usuario.deletedAt) {
       return NextResponse.json(
         { error: "Usuario no encontrado" },
         { status: 404 },
       );
     }
 
-    const comprasTotales = usuario.compras.length;
-    const gastadoTotal = usuario.compras.reduce(
-      (acc, compra) => acc + compra.total,
-      0,
-    );
-    const direcciones = usuario.direcciones.length;
-
-    return NextResponse.json([
-      {
-        comprasTotales,
-        gastadoTotal,
-        direcciones,
-      },
-    ]);
+    return NextResponse.json({
+      comprasTotales: usuario._count.compras,
+      direcciones: usuario._count.direcciones,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

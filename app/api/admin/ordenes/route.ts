@@ -1,6 +1,12 @@
 import { validateApiKey } from "@/lib/api";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { withApiHandler, UnauthorizedError } from "@/lib/errors";
+import {
+  withApiHandler,
+  UnauthorizedError,
+  ValidationError,
+} from "@/lib/errors";
+import { EstadosOrden } from "@/schema/perfume.schema";
 import { NextResponse } from "next/server";
 
 export const GET = withApiHandler(async (req: Request) => {
@@ -9,17 +15,57 @@ export const GET = withApiHandler(async (req: Request) => {
   }
 
   const { searchParams } = new URL(req.url);
-  const limit = Math.min(
-    Math.max(1, Number(searchParams.get("limit")) || 50),
-    100,
-  );
-  const offset = Math.max(0, Number(searchParams.get("offset")) || 0);
+  const pageRaw = Number(searchParams.get("page")) || 1;
+  const currentPage = Math.max(1, Math.floor(pageRaw));
+  const limitRaw = Number(searchParams.get("limit")) || 10;
+  const limit = Math.min(Math.max(1, Math.floor(limitRaw)), 100);
+  const skip = (currentPage - 1) * limit;
 
-  const ordenes = await prisma.ordenCompra.findMany({
-    take: limit,
-    skip: offset,
-    orderBy: { createdAt: "desc" },
-  });
+  const q = searchParams.get("q")?.trim();
+  const estadoPago = searchParams.get("estadoPago")?.trim().toUpperCase();
+  const estadoEnvio = searchParams.get("estadoEnvio")?.trim().toUpperCase();
+
+  const where: Prisma.OrdenCompraWhereInput = {};
+
+  if (q) {
+    where.OR = [
+      { id: { contains: q, mode: "insensitive" } },
+      { usuarioId: { contains: q, mode: "insensitive" } },
+      { vendedorId: { contains: q, mode: "insensitive" } },
+    ];
+  }
+
+  if (estadoPago) {
+    if (estadoPago === "PAGADO") {
+      where.pagoId = { not: null };
+    } else if (estadoPago === "PENDIENTE") {
+      where.pagoId = null;
+    } else {
+      throw new ValidationError(
+        "estadoPago inválido. Valores permitidos: PAGADO, PENDIENTE",
+      );
+    }
+  }
+
+  if (estadoEnvio) {
+    const parsedEstado = EstadosOrden.safeParse(estadoEnvio);
+    if (!parsedEstado.success) {
+      throw new ValidationError(
+        "estadoEnvio inválido. Valores permitidos: PENDIENTE, PAGADO, PREPARANDO, EN_TRANSITO, ENTREGADO, CANCELADO",
+      );
+    }
+    where.estado = parsedEstado.data;
+  }
+
+  const [ordenes, totalCount] = await Promise.all([
+    prisma.ordenCompra.findMany({
+      where,
+      take: limit,
+      skip,
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.ordenCompra.count({ where }),
+  ]);
 
   const resultado = ordenes.map((orden) => ({
     id: orden.id,
@@ -31,12 +77,12 @@ export const GET = withApiHandler(async (req: Request) => {
     estadoEnvio: orden.estado,
   }));
 
+  const totalPages = Math.ceil(totalCount / limit);
+
   return NextResponse.json({
-    data: resultado,
-    pagination: {
-      limit,
-      offset,
-      totalEnLote: resultado.length,
-    },
+    ordenes: resultado,
+    totalCount,
+    totalPages,
+    currentPage,
   });
 });

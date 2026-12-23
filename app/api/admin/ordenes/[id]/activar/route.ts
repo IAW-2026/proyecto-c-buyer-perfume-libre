@@ -31,12 +31,10 @@ export async function POST(
       data: { estado: EstadoOrden.PAGADO },
     });
 
-    return NextResponse.json([
-      {
-        status: "success",
-        mensaje: `La orden ${ordenId} ha sido reactivada`,
-      },
-    ]);
+    return NextResponse.json({
+      status: "success",
+      mensaje: `La orden ${ordenId} ha sido reactivada`,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

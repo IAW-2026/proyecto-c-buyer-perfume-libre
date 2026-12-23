@@ -32,15 +32,31 @@ export async function GET(
     });
 
     const promesasItems = orden.items.map(async (item) => {
+      if (item.nombre && item.imagenUrl) {
+        return {
+          productoId: item.productoId,
+          nombre: item.nombre,
+          cantidad: item.cantidad,
+          precio: item.precio,
+          imagenUrl: item.imagenUrl,
+        };
+      }
+
       try {
         const dataSeller = await fetchProductoDesdeSeller(item.productoId);
 
         return {
           productoId: item.productoId,
-          nombre: dataSeller?.producto?.titulo || `Producto ${item.productoId}`,
+          nombre:
+            item.nombre ||
+            dataSeller?.producto?.titulo ||
+            `Producto ${item.productoId}`,
           cantidad: item.cantidad,
           precio: item.precio,
-          imagenUrl: dataSeller?.producto?.imagen || "/placeholder-perfume.jpg",
+          imagenUrl:
+            item.imagenUrl ||
+            dataSeller?.producto?.imagen ||
+            "/placeholder-perfume.jpg",
         };
       } catch (error) {
         console.warn(
@@ -49,36 +65,34 @@ export async function GET(
         );
         return {
           productoId: item.productoId,
-          nombre: `Producto no disponible (${item.productoId})`,
+          nombre: item.nombre || `Producto no disponible (${item.productoId})`,
           cantidad: item.cantidad,
           precio: item.precio,
-          imagenUrl: "/placeholder-perfume.jpg",
+          imagenUrl: item.imagenUrl || "/placeholder-perfume.jpg",
         };
       }
     });
 
     const itemsEnriquecidos = await Promise.all(promesasItems);
 
-    const resultado = [
-      {
-        id: orden.id,
-        compradorId: orden.usuarioId,
-        vendedorId: orden.vendedorId,
-        fecha: orden.createdAt.toISOString(),
-        total: orden.total,
-        estadoPago: orden.pagoId ? "PAGADO" : "PENDIENTE",
-        estadoEnvio: orden.estado,
-        items: itemsEnriquecidos,
-        envioInfo: {
-          trackingId: orden.envioId || "Pendiente",
-          operador: orden.operadorEnvio,
-          direccion: direccion
-            ? `${direccion.calle} ${direccion.altura}, ${direccion.localidad}, ${direccion.provincia}`
-            : "Dirección no encontrada",
-          demoraDias: orden.demoraDias,
-        },
+    const resultado = {
+      id: orden.id,
+      compradorId: orden.usuarioId,
+      vendedorId: orden.vendedorId,
+      fecha: orden.createdAt.toISOString(),
+      total: orden.total,
+      estadoPago: orden.pagoId ? "PAGADO" : "PENDIENTE",
+      estadoEnvio: orden.estado,
+      items: itemsEnriquecidos,
+      envioInfo: {
+        trackingId: orden.envioId || "Pendiente",
+        operador: orden.operadorEnvio,
+        direccion: direccion
+          ? `${direccion.calle} ${direccion.altura}, ${direccion.localidad}, ${direccion.provincia}`
+          : "Dirección no encontrada",
+        demoraDias: orden.demoraDias,
       },
-    ];
+    };
 
     return NextResponse.json(resultado);
   } catch (error) {
