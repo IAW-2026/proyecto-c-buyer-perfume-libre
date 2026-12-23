@@ -13,7 +13,11 @@ const ESTADOS_ACTIVOS: EstadoOrden[] = [
 ];
 
 export const GET = withApiHandler(async (request: Request) => {
-  if (request.headers.has("api_key")) {
+  if (
+    request.headers.has("x-api-key") ||
+    request.headers.has("api-key") ||
+    request.headers.has("api_key")
+  ) {
     if (!process.env.BUYER_API_KEY || !validateApiKey(request)) {
       throw new UnauthorizedError("No autorizado");
     }

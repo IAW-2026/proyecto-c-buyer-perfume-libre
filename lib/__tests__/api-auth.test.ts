@@ -42,6 +42,14 @@ describe("lib/api.ts - Validación de API Key y Cron Secret", () => {
       expect(
         validateApiKey(
           new Request("http://localhost/api/test", {
+            headers: { "api-key": "secreto_seguro_123" },
+          }),
+        ),
+      ).toBe(true);
+
+      expect(
+        validateApiKey(
+          new Request("http://localhost/api/test", {
             headers: { api_key: "secreto_seguro_123" },
           }),
         ),
