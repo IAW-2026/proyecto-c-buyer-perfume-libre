@@ -31,12 +31,10 @@ export async function POST(
       data: { estado: EstadoOrden.CANCELADO },
     });
 
-    return NextResponse.json([
-      {
-        status: "success",
-        mensaje: `La orden ${ordenId} ha sido cancelada exitosamente`,
-      },
-    ]);
+    return NextResponse.json({
+      status: "success",
+      mensaje: `La orden ${ordenId} ha sido cancelada exitosamente`,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

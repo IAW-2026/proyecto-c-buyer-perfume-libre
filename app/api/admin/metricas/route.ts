@@ -9,48 +9,49 @@ export async function GET(req: Request) {
   }
 
   try {
-    const usuariosTotales = await prisma.usuario.count();
+    const ahora = new Date();
 
-    const inicioHoy = new Date();
+    const inicioHoy = new Date(ahora);
     inicioHoy.setHours(0, 0, 0, 0);
 
-    const ordenesHoy = await prisma.ordenCompra.count({
-      where: {
-        createdAt: {
-          gte: inicioHoy,
+    const hace30Dias = new Date(ahora);
+    hace30Dias.setDate(hace30Dias.getDate() - 30);
+
+    const [statsPorUsuario, ordenesHoy] = await Promise.all([
+      prisma.ordenCompra.groupBy({
+        by: ["usuarioId"],
+        where: {
+          estado: {
+            not: EstadosOrden.enum.CANCELADO,
+          },
         },
-      },
-    });
-
-    const inicioMes = new Date(
-      inicioHoy.getFullYear(),
-      inicioHoy.getMonth(),
-      1,
-    );
-
-    const revenueData = await prisma.ordenCompra.aggregate({
-      where: {
-        createdAt: {
-          gte: inicioMes,
+        _count: {
+          id: true,
         },
-        estado: {
-          not: EstadosOrden.enum.CANCELADO,
+        _max: {
+          createdAt: true,
         },
-      },
-      _sum: {
-        total: true,
-      },
-    });
-
-    const ingresosMes = revenueData._sum.total || 0;
-
-    return NextResponse.json([
-      {
-        usuariosTotales,
-        ordenesHoy,
-        ingresosMes,
-      },
+      }),
+      prisma.ordenCompra.count({
+        where: {
+          createdAt: {
+            gte: inicioHoy,
+          },
+        },
+      }),
     ]);
+
+    const usuariosActivos = statsPorUsuario.filter(
+      (u) =>
+        u._count.id > 1 &&
+        u._max.createdAt !== null &&
+        u._max.createdAt >= hace30Dias,
+    ).length;
+
+    return NextResponse.json({
+      usuariosActivos,
+      ordenesHoy,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
