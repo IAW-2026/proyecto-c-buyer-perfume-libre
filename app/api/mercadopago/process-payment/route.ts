@@ -260,6 +260,31 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Error al procesar el pago:", error);
+    const mpStatus =
+      error && typeof error === "object"
+        ? (error as { status?: unknown }).status
+        : undefined;
+
+    if (typeof mpStatus === "number" && mpStatus >= 500) {
+      return NextResponse.json(
+        {
+          error:
+            "Mercado Pago no está funcionando correctamente en este momento. Por favor, intentá nuevamente más tarde.",
+        },
+        { status: 502 },
+      );
+    }
+
+    if (mpStatus === 400) {
+      return NextResponse.json(
+        {
+          error:
+            "Mercado Pago no pudo procesar el cobro. Verificá los datos o probá con otro medio de pago.",
+        },
+        { status: 400 },
+      );
+    }
+
     return NextResponse.json(
       { error: "Hubo un error procesando el cobro" },
       { status: 500 },

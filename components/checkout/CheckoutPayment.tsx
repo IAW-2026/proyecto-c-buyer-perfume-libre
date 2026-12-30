@@ -1,5 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  type ComponentProps,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -7,6 +15,31 @@ import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+const PAYMENT_CUSTOMIZATION = {
+  visual: {
+    style: {
+      theme: "default" as const,
+      customVariables: {
+        baseColor: "#0f172a",
+        buttonTextColor: "#ffffff",
+        formBackgroundColor: "#ffffff",
+        textPrimaryColor: "#0f172a",
+        textSecondaryColor: "#64748b",
+        borderRadiusMedium: "4px",
+        borderRadiusLarge: "4px",
+      },
+    },
+  },
+  paymentMethods: {
+    ticket: "all" as const,
+    creditCard: "all" as const,
+    debitCard: "all" as const,
+    mercadoPago: "all" as const,
+  },
+};
+
+const MemoizedPayment = memo(Payment);
 
 export default function CheckoutPayment({
   total,
@@ -18,9 +51,88 @@ export default function CheckoutPayment({
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [isBrickReady, setIsBrickReady] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [errorPago, setErrorPago] = useState<string | null>(null);
   const [ordenYaPagada, setOrdenYaPagada] = useState(false);
   const [reintento, setReintento] = useState(0);
+  const [brickResetCount, setBrickResetCount] = useState(0);
+  const alertRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (errorPago) {
+      alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [errorPago]);
+
+  const paymentInitialization = useMemo(
+    () =>
+      preferenceId
+        ? {
+            amount: total,
+            preferenceId,
+            marketplace: true,
+          }
+        : null,
+    [total, preferenceId],
+  );
+
+  const handleBrickReady = useCallback(() => {
+    setIsBrickReady(true);
+  }, []);
+
+  const handleBrickSubmit = useCallback<
+    NonNullable<ComponentProps<typeof Payment>["onSubmit"]>
+  >(
+    async ({ formData }) => {
+      setErrorPago(null);
+      try {
+        const payload = { ...formData, ordenId };
+        const response = await fetch("/api/mercadopago/process-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data?.id) {
+          const mensaje =
+            data?.error ||
+            "No se pudo procesar el pago. Verifica los datos e intenta nuevamente.";
+          setErrorPago(mensaje);
+          toast.error(mensaje);
+          setIsBrickReady(false);
+          setBrickResetCount((c) => c + 1);
+          return;
+        }
+
+        router.push(
+          `/checkout/resultado?payment_id=${data.id}&ordenId=${ordenId}`,
+        );
+      } catch {
+        const mensaje =
+          "Hubo un problema al procesar el pago. Por favor, reintenta.";
+        setErrorPago(mensaje);
+        toast.error(mensaje);
+        setIsBrickReady(false);
+        setBrickResetCount((c) => c + 1);
+      }
+    },
+    [ordenId, router],
+  );
+
+  const handleBrickError = useCallback(
+    async (error: { type?: string }) => {
+      if (error.type === "non_critical") {
+        return;
+      }
+      const mensaje =
+        "Ocurrió un error en la pasarela de pagos. Por favor, reintentá.";
+      setErrorCarga(mensaje);
+      toast.error(mensaje);
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelado = false;
@@ -127,6 +239,7 @@ export default function CheckoutPayment({
             size="sm"
             onClick={() => {
               setErrorCarga(null);
+              setErrorPago(null);
               setPreferenceId(null);
               setIsBrickReady(false);
               setReintento((r) => r + 1);
@@ -156,81 +269,33 @@ export default function CheckoutPayment({
         </div>
       )}
 
+      {errorPago && (
+        <div
+          ref={alertRef}
+          role="alert"
+          className="mb-4 rounded-sm border border-destructive/30 bg-destructive/5 p-4 flex items-start gap-2.5"
+        >
+          <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="text-xs font-medium text-foreground">
+              Mercado Pago no está disponible en este momento
+            </p>
+            <p className="text-xs text-muted-foreground">{errorPago}</p>
+          </div>
+        </div>
+      )}
+
       <div
         className={`transition-opacity duration-500 w-full ${isBrickReady ? "opacity-100" : "opacity-0 h-0 overflow-hidden"}`}
       >
-        {preferenceId && (
-          <Payment
-            initialization={{
-              amount: total,
-              preferenceId: preferenceId,
-              marketplace: true,
-            }}
-            customization={{
-              visual: {
-                style: {
-                  theme: "default",
-                  customVariables: {
-                    baseColor: "#0f172a",
-                    buttonTextColor: "#ffffff",
-                    formBackgroundColor: "#ffffff",
-                    textPrimaryColor: "#0f172a",
-                    textSecondaryColor: "#64748b",
-                    borderRadiusMedium: "4px",
-                    borderRadiusLarge: "4px",
-                  },
-                },
-              },
-              paymentMethods: {
-                ticket: "all",
-                creditCard: "all",
-                debitCard: "all",
-                mercadoPago: "all",
-              },
-            }}
-            onReady={() => {
-              setIsBrickReady(true);
-            }}
-            onSubmit={async ({ formData }) => {
-              try {
-                const payload = { ...formData, ordenId };
-                const response = await fetch(
-                  "/api/mercadopago/process-payment",
-                  {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload),
-                  },
-                );
-
-                const data = await response.json().catch(() => ({}));
-
-                if (!response.ok || !data?.id) {
-                  const mensaje =
-                    data?.error ||
-                    "No se pudo procesar el pago. Verifica los datos e intenta nuevamente.";
-                  toast.error(mensaje);
-                  return;
-                }
-
-                router.push(
-                  `/checkout/resultado?payment_id=${data.id}&ordenId=${ordenId}`,
-                );
-              } catch (error) {
-                console.error("Error enviando el pago:", error);
-                toast.error(
-                  "Hubo un problema al procesar el pago. Por favor, reintenta.",
-                );
-              }
-            }}
-            onError={async (error) => {
-              if (error.type === "non_critical") {
-                return;
-              }
-              toast.error(
-                "Ocurrió un error en la pasarela de pagos. Por favor, recarga la página.",
-              );
-            }}
+        {paymentInitialization && (
+          <MemoizedPayment
+            key={`${preferenceId}-${brickResetCount}`}
+            initialization={paymentInitialization}
+            customization={PAYMENT_CUSTOMIZATION}
+            onReady={handleBrickReady}
+            onSubmit={handleBrickSubmit}
+            onError={handleBrickError}
           />
         )}
       </div>
