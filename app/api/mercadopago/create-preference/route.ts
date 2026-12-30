@@ -79,7 +79,9 @@ export async function POST(request: Request) {
       accessTokenVendedor.trim() === ""
     ) {
       return NextResponse.json(
-        { error: "No se pudieron obtener las credenciales de pago del vendedor" },
+        {
+          error: "No se pudieron obtener las credenciales de pago del vendedor",
+        },
         { status: 502 },
       );
     }
@@ -100,7 +102,6 @@ export async function POST(request: Request) {
             currency_id: "ARS",
           },
         ],
-        purpose: "wallet_purchase",
         marketplace_fee: comision,
         external_reference: referenciaExterna,
       },

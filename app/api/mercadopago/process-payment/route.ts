@@ -4,7 +4,7 @@ import {
   verificarOrdenParaPago,
 } from "@/lib/services/ordenes";
 import { obtenerAccessTokenVendedor } from "@/lib/api";
-import { centavosAPesos } from "@/lib/utils";
+import { centavosAPesos, obtenerComision } from "@/lib/utils";
 import { auth } from "@clerk/nextjs/server";
 import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
@@ -76,7 +76,9 @@ const processPaymentSchema = z
       .union([z.string(), z.number()])
       .optional()
       .transform((val) =>
-        val != null && !isNaN(Number(val)) ? Number(val) : undefined,
+        val !== "" && val != null && !isNaN(Number(val))
+          ? Number(val)
+          : undefined,
       ),
     payer: z.object({
       email: z.string().email("Email inválido"),
@@ -173,6 +175,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const comision = obtenerComision(montoEnPesos);
     const descripcion = `Compra en Perfume Libre - Orden #${orden.id}`;
     const referenciaExterna = orden.id;
 
@@ -209,6 +212,7 @@ export async function POST(request: Request) {
     const response = await payment.create({
       body: {
         transaction_amount: montoEnPesos,
+        application_fee: comision,
         ...(notification_url ? { notification_url } : {}),
         token,
         description: descripcion,

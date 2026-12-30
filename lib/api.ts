@@ -953,7 +953,9 @@ function compararEnTiempoConstante(a: string, b: string): boolean {
 export function validateApiKey(request: Request): boolean {
   const expectedKey = process.env.BUYER_API_KEY;
   const apiKey =
-    request.headers.get("x-api-key") || request.headers.get("api_key");
+    request.headers.get("x-api-key") ||
+    request.headers.get("api-key") ||
+    request.headers.get("api_key");
   if (!expectedKey || !apiKey) {
     return false;
   }
