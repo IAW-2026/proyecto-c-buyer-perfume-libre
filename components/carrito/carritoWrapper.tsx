@@ -227,7 +227,7 @@ function GrupoVendedor({
         seleccionable && seleccionado
           ? "border-foreground/30 shadow-sm"
           : seleccionable
-            ? "border-border/50 opacity-60 hover:opacity-80"
+            ? "border-border/50 hover:border-foreground/20"
             : "border-border/50",
       )}
     >
@@ -377,7 +377,7 @@ function ResumenProductos({ productos }: { productos: ItemCarrito[] }) {
         <div className="flex justify-between items-start gap-3" key={prod.id}>
           <span className="truncate">
             {prod.nombre}{" "}
-            <span className="text-[11px] opacity-60">({prod.cantidad})</span>
+            <span className="text-[11px]">({prod.cantidad})</span>
           </span>
           <span className="font-medium text-foreground shrink-0 tabular-nums">
             {formatearPrecio(prod.precio * prod.cantidad)}
