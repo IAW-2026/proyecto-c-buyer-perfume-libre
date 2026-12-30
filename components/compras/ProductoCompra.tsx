@@ -57,9 +57,9 @@ function DetallesProducto({
 }) {
   return (
     <div className="flex min-w-0 flex-col justify-center grow">
-      <h4 className="font-serif text-[16px] sm:text-[20px] font-normal text-foreground line-clamp-2 sm:line-clamp-1 leading-tight">
+      <h2 className="font-serif text-[16px] sm:text-[20px] font-normal text-foreground line-clamp-2 sm:line-clamp-1 leading-tight">
         {nombre}
-      </h4>
+      </h2>
       <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
         Vendedor:{" "}
         <span className="font-semibold text-foreground/80 truncate block sm:inline">

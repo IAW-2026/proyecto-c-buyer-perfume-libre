@@ -99,7 +99,7 @@ export function BotonAgregarCarrito({
         />
       )}
 
-      <span className={soloIconoMobile ? "hidden sm:inline" : ""}>
+      <span className={soloIconoMobile ? "sr-only sm:not-sr-only" : ""}>
         {isPending ? "Agregando..." : "Agregar al carrito"}
       </span>
     </Button>

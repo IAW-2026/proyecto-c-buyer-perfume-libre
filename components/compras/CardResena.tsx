@@ -120,6 +120,7 @@ export default function CardResena({
               key={star}
               type="button"
               onClick={() => setRating(star)}
+              aria-label={`Calificar con ${star} ${star === 1 ? "estrella" : "estrellas"}`}
               className="focus:outline-none transition-transform hover:scale-110"
             >
               <Star

@@ -84,9 +84,9 @@ function ProductInfo({
           {marca}
         </span>
         <Link href={`/producto/${generarUrl(nombre, id)}`}>
-          <h3 className="font-serif text-[17px] sm:text-[22px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
+          <h2 className="font-serif text-[17px] sm:text-[22px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
             {nombre}
-          </h3>
+          </h2>
         </Link>
         <div className="mt-1 sm:mt-2 flex flex-col">
           <span className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-foreground">

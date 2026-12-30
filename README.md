@@ -48,6 +48,8 @@ Haga clic en **"Ingresar"** en el Header e inicie sesión con alguna de las cuen
 - **Titular (define el resultado):** `APRO` (Aprobado) / `OTHE` o `CALL` (Rechazado)
 - **Email:** usar cualquier correo distinto a `test@testuser.com` (ej. `ejemplo@gmail.com`).
 
+> **Nota sobre estabilidad de Mercado Pago:** Entre el 20 y el 30 de diciembre de 2026 (fechas en las que se detectó el problema al probar, pudiendo venir de antes) la API de Mercado Pago (en Sandbox) presentó inestabilidades intermitentes (`10107 error_pricing` y `500 internal_error`) ajenas a la aplicación. Ante una falla de la pasarela, el checkout muestra un aviso indicando intentar nuevamente más tarde.
+
 ---
 
 ## 📚 Documentación Adicional
