@@ -114,9 +114,9 @@ function ProductoDetalles({
             estaProcesando && "pointer-events-none",
           )}
         >
-          <h3 className="font-serif text-[16px] sm:text-[20px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
+          <h2 className="font-serif text-[16px] sm:text-[20px] font-normal text-foreground hover:text-accent transition-colors leading-tight line-clamp-2">
             {nombreProducto}
-          </h3>
+          </h2>
         </Link>
         <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground mt-1 sm:mt-1.5 truncate">
           Vendido por:{" "}

@@ -111,7 +111,7 @@ function DetalleCompra({
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-border/50 pb-6">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#85642f] dark:text-accent">
             Seguimiento de tu compra
           </span>
           <div className="flex flex-wrap items-center gap-3 mt-1.5">
@@ -306,14 +306,14 @@ function ResumenProductoComprado({ orden }: { orden: ItemDeOrdenDetallado }) {
             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#85642f] dark:text-accent">
               {orden.marca}
             </span>
-            <h4 className="font-serif text-[20px] font-normal text-foreground leading-tight">
+            <h2 className="font-serif text-[20px] font-normal text-foreground leading-tight">
               <Link
                 href={urlProducto}
                 className="hover:text-accent transition-colors"
               >
                 {orden.nombreProducto}
               </Link>
-            </h4>
+            </h2>
             <p className="text-[12px] text-muted-foreground">
               Vendido por{" "}
               <span className="font-medium text-foreground">
@@ -376,7 +376,7 @@ function ResumenPago({ orden }: { orden: ItemDeOrdenDetallado }) {
                 {formatearPrecio(orden.ordenCompra.costoEnvio)}
               </span>
             ) : (
-              <span className="text-accent font-bold uppercase tracking-wider text-[11px]">
+              <span className="text-[#85642f] dark:text-accent font-bold uppercase tracking-wider text-[11px]">
                 Gratis
               </span>
             )}

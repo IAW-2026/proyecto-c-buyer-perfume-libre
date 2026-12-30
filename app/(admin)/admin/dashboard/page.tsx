@@ -106,7 +106,7 @@ function ResumenCard({
         <div className="text-[32px] font-light tracking-[-0.02em] text-foreground leading-none">
           {valor}
         </div>
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-3 opacity-80">
+        <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-3">
           {descripcion}
         </p>
       </CardContent>
